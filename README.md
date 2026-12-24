@@ -1,6 +1,6 @@
-# Research Notes
+# Notes
 
-Static HTML research notes published via GitHub Pages: <https://mucz.github.io/notes/>
+Static HTML notes published via GitHub Pages: <https://mucz.github.io/notes/>
 
 ## Publishing workflow
 

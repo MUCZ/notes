@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Research Notes</title>
-  <meta name="description" content="Working notes, checkpoints, and deep dives.">
+  <title>Notes</title>
   <style>
     :root {
       --bg: #fafaf8;
@@ -36,23 +35,17 @@
     header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: baseline;
       gap: 24px;
-      padding-bottom: 24px;
+      padding-bottom: 18px;
       border-bottom: 1px solid var(--border);
     }
 
     h1 {
-      margin: 0 0 6px;
-      font-size: 28px;
-      font-weight: 650;
-      letter-spacing: -0.02em;
-    }
-
-    .subtitle {
       margin: 0;
-      color: var(--muted);
-      font-size: 15px;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
     }
 
     .repo-link {
@@ -191,50 +184,20 @@
     }
 
     .empty {
-      margin-top: 40px;
-      padding: 32px;
-      border: 1px dashed var(--border);
-      border-radius: 10px;
-      background: var(--surface);
-      color: var(--muted);
-    }
-
-    .empty p {
-      margin: 0 0 8px;
-    }
-
-    .empty p:last-child {
-      margin-bottom: 0;
-    }
-
-    .empty-hint {
+      margin: 32px 0 0;
       font-size: 14px;
       color: var(--subtle);
-    }
-
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.9em;
-      background: #f4f4f5;
-      padding: 2px 5px;
-      border-radius: 4px;
     }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <div>
-        <h1>Research Notes</h1>
-        <p class="subtitle">Working notes, checkpoints, and deep dives.</p>
-      </div>
+      <h1>Notes</h1>
       <a class="repo-link" href="https://github.com/MUCZ/notes" target="_blank" rel="noopener">GitHub &nearr;</a>
     </header>
 
-    <div class="empty">
-      <p>No published notes yet.</p>
-      <p class="empty-hint">Drop an HTML file into <code>posts/</code>, run <code>python3 scripts/build_index.py</code>, and push to <code>main</code>.</p>
-    </div>
+    <p class="empty">No notes yet.</p>
   </main>
   <script>
     const buttons = document.querySelectorAll(".filter-btn");

@@ -13,8 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 POSTS_DIR = ROOT / "posts"
 OUTPUT_FILE = ROOT / "index.html"
 
-SITE_TITLE = "Research Notes"
-SITE_SUBTITLE = "Working notes, checkpoints, and deep dives."
+SITE_TITLE = "Notes"
 GITHUB_URL = "https://github.com/MUCZ/notes"
 
 STATUS_LABELS = {
@@ -180,13 +179,7 @@ def render_index(posts: list[PostMeta]) -> str:
         items_html = "\n".join(render_post_item(p) for p in posts)
         body_html = f'    <ul class="note-list">\n{items_html}\n    </ul>'
     else:
-        body_html = (
-            '    <div class="empty">\n'
-            '      <p>No published notes yet.</p>\n'
-            '      <p class="empty-hint">Drop an HTML file into <code>posts/</code>, run '
-            '<code>python3 scripts/build_index.py</code>, and push to <code>main</code>.</p>\n'
-            '    </div>'
-        )
+        body_html = '    <p class="empty">No notes yet.</p>'
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -194,7 +187,6 @@ def render_index(posts: list[PostMeta]) -> str:
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{esc(SITE_TITLE)}</title>
-  <meta name="description" content="{esc(SITE_SUBTITLE)}">
   <style>
     :root {{
       --bg: #fafaf8;
@@ -226,23 +218,17 @@ def render_index(posts: list[PostMeta]) -> str:
     header {{
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: baseline;
       gap: 24px;
-      padding-bottom: 24px;
+      padding-bottom: 18px;
       border-bottom: 1px solid var(--border);
     }}
 
     h1 {{
-      margin: 0 0 6px;
-      font-size: 28px;
-      font-weight: 650;
-      letter-spacing: -0.02em;
-    }}
-
-    .subtitle {{
       margin: 0;
-      color: var(--muted);
-      font-size: 15px;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
     }}
 
     .repo-link {{
@@ -381,43 +367,16 @@ def render_index(posts: list[PostMeta]) -> str:
     }}
 
     .empty {{
-      margin-top: 40px;
-      padding: 32px;
-      border: 1px dashed var(--border);
-      border-radius: 10px;
-      background: var(--surface);
-      color: var(--muted);
-    }}
-
-    .empty p {{
-      margin: 0 0 8px;
-    }}
-
-    .empty p:last-child {{
-      margin-bottom: 0;
-    }}
-
-    .empty-hint {{
+      margin: 32px 0 0;
       font-size: 14px;
       color: var(--subtle);
-    }}
-
-    code {{
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.9em;
-      background: #f4f4f5;
-      padding: 2px 5px;
-      border-radius: 4px;
     }}
   </style>
 </head>
 <body>
   <main>
     <header>
-      <div>
-        <h1>{esc(SITE_TITLE)}</h1>
-        <p class="subtitle">{esc(SITE_SUBTITLE)}</p>
-      </div>
+      <h1>{esc(SITE_TITLE)}</h1>
       <a class="repo-link" href="{esc(GITHUB_URL)}" target="_blank" rel="noopener">GitHub &nearr;</a>
     </header>
 {filters_html}
