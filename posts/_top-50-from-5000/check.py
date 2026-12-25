@@ -36,7 +36,7 @@ says(f"about {acc('medium','two8',90)}% of the true top 50 in 90 minutes and abo
 ok(round(pt("medium", "knock", 8)["q"]) == 961 and round(pt("medium", "knock", 16)["q"]) == 532, "knockout questions")
 ok(round(mins(kn[2])) in (94, 95) and round(mins(kn[3])) == 91, "knockout minutes")
 kp = lambda M: next(round(r["acc"]) for r in D["keep"]["medium"] if r["B"] == 90 and r["M"] == M)
-says(f"600 items give {kp(600)}%, 1,000 give {kp(1000)}%, and 2,000 give only {kp(2000)}%")
+says(f"600 photos give {kp(600)}%, 1,000 give {kp(1000)}%, and 2,000 give only {kp(2000)}%")
 # real run
 T = {r["noise"]: r for r in D["trial"]["rows"] if r["flags"] == "best"}
 ok(round(100*T["high"]["ge18"]) == 8 and 0 < T["medium"]["ge18"] < .01 and T["low"]["ge18"] == 0, "18 or more")

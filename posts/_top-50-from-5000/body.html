@@ -1,22 +1,22 @@
 <h2>1. The question</h2>
-<p class="lead">Suppose you have 5,000 items, and you want to find your 50 favorites in any order with only your own feedback. No AI model scores the items for you.</p>
+<p class="lead">Suppose you have 5,000 photos of bagels (or cats), and you want to pick your 50 favorites in any order with only your own feedback. No AI model scores the photos for you.</p>
 <p>This looks like a sorting problem, but two things make it different. Every answer costs some of your time, and some of your answers are wrong. So I ask two questions in this note. How much of the true top 50 can you find in a given time? And what changes if you accept some errors in the result?</p>
 <div class="short">
-<p>The short answer from my simulations: look at all the items quickly, keep many more than 50, and spend the rest of your time on the items near the cutoff. With medium noise, this finds about 89% of the true top 50 in 90 minutes and about 93% in two hours.</p>
+<p>The short answer from my simulations: look at all the photos quickly, keep many more than 50, and spend the rest of your time on the photos near the cutoff. With medium noise, this finds about 89% of the true top 50 in 90 minutes and about 93% in two hours.</p>
 <p>If you accept errors, it matters which kind. A list of 50 that is 95% correct takes about 159 minutes. If 90% is enough, it takes about 96 minutes. A shorter list of 45 that is 95% correct takes only about 91 minutes, but it misses about 7 of your 50 favorites.</p>
 <p>These numbers come from a model and not from a study with people. The noise levels are assumptions, and so are some of the times.</p>
 </div>
 
 <h2>2. The model</h2>
-<p>Each item <span class="var">i</span> has a hidden score <span class="var">u<sub>i</sub></span>, which says how much you like it. The scores follow a normal distribution with a standard deviation of 1. The true top 50 are the 50 items with the highest scores. Nobody can see the scores, so all the information must come from your answers.</p>
+<p>Each photo <span class="var">i</span> has a hidden score <span class="var">u<sub>i</sub></span>, which says how much you like it. The scores follow a normal distribution with a standard deviation of 1. The true top 50 are the 50 photos with the highest scores. Nobody can see the scores, so all the information must come from your answers.</p>
 <h3>Some answers are wrong</h3>
-<p>Human feedback is not always correct, so the model contains this from the start. Each time you look at an item, you see its score plus a random error, and you answer by what you see. A new look has a new error, so the same question can get a different answer the next time. A quick preview has a larger error than a full look.</p>
+<p>Human feedback is not always correct, so the model contains this from the start. Each time you look at a photo, you see its score plus a random error, and you answer by what you see. A new look has a new error, so the same question can get a different answer the next time. A quick preview has a larger error than a full look.</p>
 <div class="step"><div><h3>One look</h3><p>The size of the error is <span class="var">σ</span>. I use <span class="var">σ<sub>1</sub></span> for a quick preview and <span class="var">σ<sub>2</sub></span> for a full look.</p></div><div class="eq"><math display="block"><mrow><mtext>what you see</mtext><mo>=</mo><msub><mi>u</mi><mi>i</mi></msub><mo>+</mo><mi>ε</mi><mo>,</mo><mspace width="0.5em"/><mi>ε</mi><mo>∼</mo><mi>N</mi><mo>(</mo><mn>0</mn><mo>,</mo><msup><mi>σ</mi><mn>2</mn></msup><mo>)</mo></mrow></math></div></div>
-<div class="step"><div><h3>The chance of a wrong answer</h3><p>You compare two items, and their scores differ by <span class="var">d</span>. The formula gives the chance that you pick the worse one, where <span class="var">Φ</span> is the normal distribution function. If the items are nearly equal, the chance is close to 50%. If they are far apart, it is close to zero.</p></div><div class="eq"><math display="block"><mrow><mi>P</mi><mo>(</mo><mtext>wrong</mtext><mo>)</mo><mo>=</mo><mi>Φ</mi><mrow><mo>(</mo><mo>−</mo><mfrac><mi>d</mi><mrow><msqrt><mn>2</mn></msqrt><mspace width="0.15em"/><mi>σ</mi></mrow></mfrac><mo>)</mo></mrow></mrow></math></div></div>
+<div class="step"><div><h3>The chance of a wrong answer</h3><p>You compare two photos, and their scores differ by <span class="var">d</span>. The formula gives the chance that you pick the worse one, where <span class="var">Φ</span> is the normal distribution function. If the photos are nearly equal, the chance is close to 50%. If they are far apart, it is close to zero.</p></div><div class="eq"><math display="block"><mrow><mi>P</mi><mo>(</mo><mtext>wrong</mtext><mo>)</mo><mo>=</mo><mi>Φ</mi><mrow><mo>(</mo><mo>−</mo><mfrac><mi>d</mi><mrow><msqrt><mn>2</mn></msqrt><mspace width="0.15em"/><mi>σ</mi></mrow></mfrac><mo>)</mo></mrow></mrow></math></div></div>
 <p>I do not model why an answer is wrong. There can be many reasons, and the model needs only the probability.</p>
 
 <figure>
-<figcaption><span class="no-label">Fig. 1</span><span class="fig-title">Close items give more wrong answers</span><span class="how">You compare the item at rank 50 with another item. The lines show how often the worse item wins. The chance is high near the cutoff, and this is where a method has to decide.</span></figcaption>
+<figcaption><span class="no-label">Fig. 1</span><span class="fig-title">Photos of similar rank give more wrong answers</span><span class="how">You compare the photo at rank 50 with another photo. The lines show how often the lower-ranked photo wins. The chance is high near the cutoff, and this is where a method has to decide.</span></figcaption>
 <div class="controls" id="f1-controls"></div>
 <p class="answer" id="f1-answer"></p>
 <div class="legend" id="f1-legend"></div>
@@ -34,11 +34,11 @@
 </tbody></table>
 
 <h3>Every answer takes time</h3>
-<p>The times come from the save points of one real run, which Section 7 describes. A save point shows only how many questions were done at that moment, so the times are rough.</p>
+<p>The times come from the save points of one real run, which Section 7 describes. That run was not about photos, and a save point shows only how many questions were done at that moment. So the times are rough.</p>
 <table class="plain">
 <thead><tr><th>Question</th><th class="num">Time</th><th>Where the number comes from</th></tr></thead>
 <tbody>
-<tr><td>A page of 16 previews</td><td class="num">7.55 s</td><td>113 pages took 8.25 s each. I count 0.35 s for each item that was kept, and the rest is the page</td></tr>
+<tr><td>A page of 16 previews</td><td class="num">7.55 s</td><td>113 pages took 8.25 s each. I count 0.35 s for each one that was kept, and the rest is the page</td></tr>
 <tr><td>Pick 1 of 2</td><td class="num">2.30 s</td><td>Fits the fast stretches of the run</td></tr>
 <tr><td>Pick 1 of 4</td><td class="num">3.60 s</td><td>Fits the fast stretches of the run</td></tr>
 <tr><td>Pick 2 of 8, or 4 of 8</td><td class="num">6.55 s, 7.25 s</td><td class="basis">My estimate, not measured</td></tr>
@@ -47,30 +47,30 @@
 <p>For larger groups I add 0.65 seconds for each extra option and 0.35 seconds for each extra pick. In two fast stretches with 339 choices, the model gives 963 seconds and the real time was 1,008 seconds. In three slow stretches with 119 choices, the model gives 421 seconds and the real time was 1,085 seconds. I do not know how much of that was a break. If I count all stretches, the previews take 1.27 times as long and the choices take 1.51 times as long. So I show each time as a range and not as one number.</p>
 
 <h2>3. Three facts that shape the answer</h2>
-<div class="step"><div><h3>The order is extra work</h3><p>To name the 50 items without an order, you need about 400 bits of information, where one bit is one balanced yes-or-no answer. To sort the 50 items as well, you need 214 bits more. So the order costs about half as much information again, and a list without an order does not need it.</p></div><div class="eq"><math display="block"><mrow><msub><mi>log</mi><mn>2</mn></msub><mrow><mo>(</mo><mfrac linethickness="0"><mn>5000</mn><mn>50</mn></mfrac><mo>)</mo></mrow><mo>≈</mo><mn>400</mn></mrow></math><math display="block" style="margin-top:8px"><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>(</mo><mn>50</mn><mo>!</mo><mo>)</mo><mo>≈</mo><mn>214</mn></mrow></math></div></div>
+<div class="step"><div><h3>The order is extra work</h3><p>To name the 50 photos without an order, you need about 400 bits of information, where one bit is one balanced yes-or-no answer. To sort the 50 photos as well, you need 214 bits more. So the order costs about half as much information again, and a list without an order does not need it.</p></div><div class="eq"><math display="block"><mrow><msub><mi>log</mi><mn>2</mn></msub><mrow><mo>(</mo><mfrac linethickness="0"><mn>5000</mn><mn>50</mn></mfrac><mo>)</mo></mrow><mo>≈</mo><mn>400</mn></mrow></math><math display="block" style="margin-top:8px"><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>(</mo><mn>50</mn><mo>!</mo><mo>)</mo><mo>≈</mo><mn>214</mn></mrow></math></div></div>
 <div class="step"><div><h3>Fewer questions can take the same time</h3><p>A knockout with groups of 8 needs 961 questions to find a sorted top 50. With groups of 16 it needs only 532. But each question takes longer to read, so the time falls only from 94 to 91 minutes. I compare minutes and not clicks for this reason.</p></div><div class="eq"><math display="block"><mrow><mn>961</mn><mo>×</mo><mn>5.9</mn><mspace width="0.2em"/><mtext>s</mtext><mo>≈</mo><mn>94</mn><mspace width="0.2em"/><mtext>min</mtext></mrow></math><math display="block" style="margin-top:8px"><mrow><mn>532</mn><mo>×</mo><mn>10.2</mn><mspace width="0.2em"/><mtext>s</mtext><mo>≈</mo><mn>91</mn><mspace width="0.2em"/><mtext>min</mtext></mrow></math></div></div>
-<div class="step"><div><h3>Half the misses need four times the looks</h3><p>Suppose that every item gets <span class="var">n</span> full looks, and that each look gives you a number. The average has an error of <span class="var">σ<sub>2</sub>/√<i>n</i></span>. If this error is small, the share of the top 50 that you miss is in proportion to it.</p></div><div class="eq"><math display="block"><mrow><mtext>missed share</mtext><mo>≈</mo><mn>1.06</mn><mo>×</mo><mfrac><msub><mi>σ</mi><mn>2</mn></msub><msqrt><mi>n</mi></msqrt></mfrac></mrow></math></div></div>
+<div class="step"><div><h3>Half the misses need four times the looks</h3><p>Suppose that every photo gets <span class="var">n</span> full looks, and that each look gives you a number. The average has an error of <span class="var">σ<sub>2</sub>/√<i>n</i></span>. If this error is small, the share of the top 50 that you miss is in proportion to it.</p></div><div class="eq"><math display="block"><mrow><mtext>missed share</mtext><mo>≈</mo><mn>1.06</mn><mo>×</mo><mfrac><msub><mi>σ</mi><mn>2</mn></msub><msqrt><mi>n</mi></msqrt></mfrac></mrow></math></div></div>
 <table class="plain bound">
-<thead><tr><th>Full looks at each item, medium noise</th><th class="num">1</th><th class="num">4</th><th class="num">16</th><th class="num">64</th></tr></thead>
+<thead><tr><th>Full looks at each photo, medium noise</th><th class="num">1</th><th class="num">4</th><th class="num">16</th><th class="num">64</th></tr></thead>
 <tbody><tr><td>Share of the true top 50 that you find</td><td class="num">74%</td><td class="num">87%</td><td class="num">93%</td><td class="num">97%</td></tr></tbody></table>
-<p>The reason is that the items near the cutoff are very close to each other. Around rank 50, the next score is only about 0.0075 lower, and one full look with medium noise has an error of 0.25. So the last few places are hard for every method. After a first look at everything, it makes sense to use most of the time near the cutoff.</p>
+<p>The reason is that the scores near the cutoff are very close to each other. Around rank 50, the next score is only about 0.0075 lower, and one full look with medium noise has an error of 0.25. So the last few places are hard for every method. After a first look at everything, it makes sense to use most of the time near the cutoff.</p>
 
 <h2>4. Four ways to ask</h2>
-<p>I compare four ways to get from 5,000 items to 50. Way 4 is a combination of ways 1 and 3.</p>
+<p>I compare four ways to get from 5,000 photos to 50. Way 4 is a combination of ways 1 and 3.</p>
 <div class="ways">
-<div class="way"><h3><i style="background:#52525b"></i>1. Previews only</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="150" height="26" rx="6" fill="#ecebe5"/><text x="76" y="31" text-anchor="middle" class="c-text">5,000 previews</text><path d="M158 27h152m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="318" y="14" width="42" height="26" rx="6" fill="#52525b"/><text x="339" y="31" text-anchor="middle" class="on">50</text></svg><p>You look at each item once in a grid and keep about 50. This is the fastest way, but one noisy look decides everything.</p></div>
-<div class="way"><h3><i style="background:#d4723c"></i>2. Knockout</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="66" height="26" rx="6" fill="#ecebe5"/><text x="34" y="31" text-anchor="middle" class="c-text">5,000</text><path d="M74 27h18m-6-5l6 5-6 5M242 27h68m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="99" y="14" width="136" height="26" rx="6" fill="#f8e6db"/><text x="167" y="31" text-anchor="middle" class="c-text">winner goes on</text><rect x="318" y="14" width="58" height="26" rx="6" fill="#d4723c"/><text x="347" y="31" text-anchor="middle" class="on">1 to 50</text></svg><p>Items meet in small groups, and only the winner goes on. After the first winner, the same tree gives the second, and so on up to 50. One wrong answer can hide a good item behind a weaker one.</p></div>
-<div class="way"><h3><i style="background:#3f78b5"></i>3. Focus on the cutoff</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="66" height="26" rx="6" fill="#ecebe5"/><text x="34" y="31" text-anchor="middle" class="c-text">5,000</text><path d="M74 27h18m-6-5l6 5-6 5M196 27h14m-6-5l6 5-6 5M296 27h14m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="99" y="14" width="92" height="26" rx="6" fill="#dfe9f4"/><text x="145" y="31" text-anchor="middle" class="c-text">groups of 8</text><rect x="217" y="14" width="74" height="26" rx="6" fill="#dfe9f4"/><text x="254" y="31" text-anchor="middle" class="c-text">near 50</text><rect x="318" y="14" width="42" height="26" rx="6" fill="#3f78b5"/><text x="339" y="31" text-anchor="middle" class="on">50</text></svg><p>You see the items in shuffled groups of 8 and pick the best ones. A small model estimates the scores from all your past answers. The later questions show only items that may be just inside or just outside the top 50.</p></div>
-<div class="way"><h3><i style="background:#2f9b7d"></i>4. Previews, then focus</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="122" height="26" rx="6" fill="#ecebe5"/><text x="62" y="31" text-anchor="middle" class="c-text">5,000 previews</text><path d="M129 27h14m-6-5l6 5-6 5M221 27h14m-6-5l6 5-6 5M298 27h13m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="149" y="14" width="67" height="26" rx="6" fill="#cfe8df"/><text x="182" y="31" text-anchor="middle" class="c-text">1,000</text><rect x="241" y="14" width="53" height="26" rx="6" fill="#cfe8df"/><text x="267" y="31" text-anchor="middle" class="c-text">near 50</text><rect x="318" y="14" width="42" height="26" rx="6" fill="#2f9b7d"/><text x="339" y="31" text-anchor="middle" class="on">50</text></svg><p>The previews remove most of the items, and the rest go through way 3. A good item that you drop in the previews never comes back, so you have to keep many more than 50.</p></div>
+<div class="way"><h3><i style="background:#52525b"></i>1. Previews only</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="150" height="26" rx="6" fill="#ecebe5"/><text x="76" y="31" text-anchor="middle" class="c-text">5,000 previews</text><path d="M158 27h152m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="318" y="14" width="42" height="26" rx="6" fill="#52525b"/><text x="339" y="31" text-anchor="middle" class="on">50</text></svg><p>You look at each photo once in a grid and keep about 50. This is the fastest way, but one noisy look decides everything.</p></div>
+<div class="way"><h3><i style="background:#d4723c"></i>2. Knockout</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="66" height="26" rx="6" fill="#ecebe5"/><text x="34" y="31" text-anchor="middle" class="c-text">5,000</text><path d="M74 27h18m-6-5l6 5-6 5M242 27h68m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="99" y="14" width="136" height="26" rx="6" fill="#f8e6db"/><text x="167" y="31" text-anchor="middle" class="c-text">winner goes on</text><rect x="318" y="14" width="58" height="26" rx="6" fill="#d4723c"/><text x="347" y="31" text-anchor="middle" class="on">1 to 50</text></svg><p>Photos meet in small groups, and only the winner goes on. After the first winner, the same tree gives the second, and so on up to 50. One wrong answer can hide a good photo behind a weaker one.</p></div>
+<div class="way"><h3><i style="background:#3f78b5"></i>3. Focus on the cutoff</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="66" height="26" rx="6" fill="#ecebe5"/><text x="34" y="31" text-anchor="middle" class="c-text">5,000</text><path d="M74 27h18m-6-5l6 5-6 5M196 27h14m-6-5l6 5-6 5M296 27h14m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="99" y="14" width="92" height="26" rx="6" fill="#dfe9f4"/><text x="145" y="31" text-anchor="middle" class="c-text">groups of 8</text><rect x="217" y="14" width="74" height="26" rx="6" fill="#dfe9f4"/><text x="254" y="31" text-anchor="middle" class="c-text">near 50</text><rect x="318" y="14" width="42" height="26" rx="6" fill="#3f78b5"/><text x="339" y="31" text-anchor="middle" class="on">50</text></svg><p>You see the photos in shuffled groups of 8 and pick the best ones. A small model estimates the scores from all your past answers. The later questions show only photos that may be just inside or just outside the top 50.</p></div>
+<div class="way"><h3><i style="background:#2f9b7d"></i>4. Previews, then focus</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="122" height="26" rx="6" fill="#ecebe5"/><text x="62" y="31" text-anchor="middle" class="c-text">5,000 previews</text><path d="M129 27h14m-6-5l6 5-6 5M221 27h14m-6-5l6 5-6 5M298 27h13m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="149" y="14" width="67" height="26" rx="6" fill="#cfe8df"/><text x="182" y="31" text-anchor="middle" class="c-text">1,000</text><rect x="241" y="14" width="53" height="26" rx="6" fill="#cfe8df"/><text x="267" y="31" text-anchor="middle" class="c-text">near 50</text><rect x="318" y="14" width="42" height="26" rx="6" fill="#2f9b7d"/><text x="339" y="31" text-anchor="middle" class="on">50</text></svg><p>The previews remove most of the photos, and the rest go through way 3. A good photo that you drop in the previews never comes back, so you have to keep many more than 50.</p></div>
 </div>
-<p>The small model in ways 3 and 4 uses only your answers. It does not know what the items are, and it does not know the noise level.</p>
+<p>The small model in ways 3 and 4 uses only your answers. It does not know what the photos are, and it does not know the noise level.</p>
 
 <h2>5. Time against accuracy</h2>
 <div class="short"><p>In short: with medium noise, previews and then focus give the best result up to about two hours. After that, the previews no longer matter much. A knockout is far less accurate for the same time.</p></div>
-<p>I first asked myself if one chart can compare such different methods at all. I think that it can, if three conditions are true. All methods see the same items and the same noise. All methods pay the same time for the same question. Some methods can stop at any time, so each of them is a line. A knockout has a result only at the end, so it is one point.</p>
+<p>I first asked myself if one chart can compare such different methods at all. I think that it can, if three conditions are true. All methods see the same photos and the same noise. All methods pay the same time for the same question. Some methods can stop at any time, so each of them is a line. A knockout has a result only at the end, so it is one point.</p>
 
 <figure class="wide">
-<figcaption><span class="no-label">Fig. 2</span><span class="fig-title">What each method finds in a given time</span><span class="how">Higher is better, and further left is faster. Each point is the average of 800 simulated runs. The pale line through a point shows the range of its time. “All stretches” uses the slower times from Section 2, and “Groups of 8 slower” adds 35% to every question with 8 or more items.</span></figcaption>
+<figcaption><span class="no-label">Fig. 2</span><span class="fig-title">What each method finds in a given time</span><span class="how">Higher is better, and further left is faster. Each point is the average of 800 simulated runs. The pale line through a point shows the range of its time. “All stretches” uses the slower times from Section 2, and “Groups of 8 slower” adds 35% to every question with 8 or more photos.</span></figcaption>
 <div class="controls" id="f2-controls"></div>
 <p class="answer" id="f2-answer"></p>
 <div class="legend" id="f2-legend"></div>
@@ -81,8 +81,8 @@
 <p>I see four things in this chart.</p>
 <ol>
 <li>With medium noise, way 4 is the best choice for the first two hours. It finds 76% in 60 minutes, 89% in 90 minutes and 93% in 120 minutes.</li>
-<li>Without previews, the first look at all the items already takes 68 minutes, so this way starts slowly. From about 150 minutes, the two ways differ by less than one percentage point.</li>
-<li>All the knockouts of 5,000 items stay between 75% and 78%, and they take 91 to 213 minutes. They ask each question once, so more time does not correct a wrong answer.</li>
+<li>Without previews, the first look at all the photos already takes 68 minutes, so this way starts slowly. From about 150 minutes, the two ways differ by less than one percentage point.</li>
+<li>All the knockouts of 5,000 photos stay between 75% and 78%, and they take 91 to 213 minutes. They ask each question once, so more time does not correct a wrong answer.</li>
 <li>After about 90%, the lines become flat. Way 4 needs 60 minutes more to go from 93% to 95%, and another 60 minutes to reach 96%. This is the third fact from Section 3.</li>
 </ol>
 <h3>What the noise changes</h3>
@@ -98,27 +98,27 @@
 <p>With high noise, the previews say so little that they stop being useful. At 120 minutes both ways are about equal, and at 150 minutes the way without previews finds 84% against 81%. So the previews are worth their time only if a quick look already tells you something.</p>
 <p>The result also depends on groups of 8, which I did not measure. If I use groups of 4, way 4 finds 90% instead of 93% in 120 minutes, and it is still far better than a knockout. If your answers in groups of 8 have 50% more error than in small groups, then groups of 4 are the better choice.</p>
 
-<h3>How many items to keep after the previews</h3>
-<p>Way 4 needs one decision from you, which is the number of items to keep after the previews. If you keep too few, good items are already gone. If you keep too many, no time is left to compare them.</p>
+<h3>How many photos to keep after the previews</h3>
+<p>Way 4 needs one decision from you, which is the number of photos to keep after the previews. If you keep too few, good photos are already gone. If you keep too many, no time is left to compare them.</p>
 <figure>
-<figcaption><span class="no-label">Fig. 3</span><span class="fig-title">Keep more items if you have more time</span><span class="how">Each line is one time budget for way 4, and the dot shows its best point. The times are those of the fast stretches.</span></figcaption>
+<figcaption><span class="no-label">Fig. 3</span><span class="fig-title">Keep more photos if you have more time</span><span class="how">Each line is one time budget for way 4, and the dot shows its best point. The times are those of the fast stretches.</span></figcaption>
 <div class="controls" id="f3-controls"></div>
 <p class="answer" id="f3-answer"></p>
 <div class="legend" id="f3-legend"></div>
-<div class="plot"><svg id="f3" role="img" aria-label="Lines that show the share found against the number of items kept, for five time budgets"></svg></div>
+<div class="plot"><svg id="f3" role="img" aria-label="Lines that show the share found against the number of photos kept, for five time budgets"></svg></div>
 <details class="data" id="f3-data"></details>
 </figure>
-<p>With too few items the result falls slowly, but with too many it can fall suddenly. With medium noise and 90 minutes, 600 items give 87%, 1,000 give 89%, and 2,000 give only 66%, because the time ends soon after the first look at them. For budgets up to two hours, the best number has a simple property. The first full look at the items that you kept takes about a quarter to a third of the time that remains after the previews.</p>
+<p>With too few photos the result falls slowly, but with too many it can fall suddenly. With medium noise and 90 minutes, 600 photos give 87%, 1,000 give 89%, and 2,000 give only 66%, because the time ends soon after the first look at them. For budgets up to two hours, the best number has a simple property. The first full look at the photos that you kept takes about a quarter to a third of the time that remains after the previews.</p>
 
 <h2>6. If some errors are acceptable</h2>
-<div class="short"><p>In short: with a list of 50 items, precision and recall are the same number. If some favorites may be missing, a shorter list saves a lot of time. If some items in the list may be wrong, a longer list saves less. For all these targets, the best way to ask stays the same.</p></div>
-<p>Two numbers describe the errors. Precision is the share of your list that is correct. Recall is the share of the true top 50 that is in your list. I call the length of the list <span class="var">L</span>, and <span class="var">H</span> is the number of true top 50 items in it.</p>
-<div class="step"><div><h3>A list of 50 has only one number</h3><p>If the list has 50 items, each wrong item takes the place of a missing one. So precision and recall are equal, and you cannot give up only one of them. For that, you have to change the length. A list of 45 has a recall of at most 90%, and a list of 55 has a precision of at most 91%.</p></div><div class="eq"><math display="block"><mrow><mtext>precision</mtext><mo>=</mo><mfrac><mi>H</mi><mi>L</mi></mfrac></mrow></math><math display="block" style="margin-top:8px"><mrow><mtext>recall</mtext><mo>=</mo><mfrac><mi>H</mi><mn>50</mn></mfrac></mrow></math></div></div>
+<div class="short"><p>In short: with a list of 50 photos, precision and recall are the same number. If some favorites may be missing, a shorter list saves a lot of time. If some photos in the list may be wrong, a longer list saves less. For all these targets, the best way to ask stays the same.</p></div>
+<p>Two numbers describe the errors. Precision is the share of your list that is correct. Recall is the share of the true top 50 that is in your list. I call the length of the list <span class="var">L</span>, and <span class="var">H</span> is the number of true top 50 photos in it.</p>
+<div class="step"><div><h3>A list of 50 has only one number</h3><p>If the list has 50 photos, each wrong photo takes the place of a missing one. So precision and recall are equal, and you cannot give up only one of them. For that, you have to change the length. A list of 45 has a recall of at most 90%, and a list of 55 has a precision of at most 91%.</p></div><div class="eq"><math display="block"><mrow><mtext>precision</mtext><mo>=</mo><mfrac><mi>H</mi><mi>L</mi></mfrac></mrow></math><math display="block" style="margin-top:8px"><mrow><mtext>recall</mtext><mo>=</mo><mfrac><mi>H</mi><mn>50</mn></mfrac></mrow></math></div></div>
 
 <figure class="wide">
 <figcaption><span class="no-label">Fig. 4</span><span class="fig-title">What a shorter or a longer list gives you</span><span class="how">All values are for medium noise and the times of the fast stretches. For each time and length, I use the best setting that I found for ways 3 and 4.</span></figcaption>
 <div class="panels">
-<div class="panel"><h4>Choose a time</h4><p class="sub">The dots mark lists of 45, 50 and 55 items.</p><div class="controls" id="f4-controls"></div><div class="legend" id="f4-legend"></div><div class="plot"><svg id="f4a" role="img" aria-label="Precision and recall against the length of the list"></svg></div></div>
+<div class="panel"><h4>Choose a time</h4><p class="sub">The dots mark lists of 45, 50 and 55 photos.</p><div class="controls" id="f4-controls"></div><div class="legend" id="f4-legend"></div><div class="plot"><svg id="f4a" role="img" aria-label="Precision and recall against the length of the list"></svg></div></div>
 <div class="panel"><h4>The shortest time that reaches both targets</h4><p class="sub">Each cell also shows the length of the list. The targets are averages over many runs.</p><div id="f4b" class="smap"></div></div>
 </div>
 <div class="stats" id="f4-stats"></div>
@@ -130,14 +130,14 @@
 <thead><tr><th>What you accept</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">List</th><th class="num">Time</th><th class="num">Time saved</th></tr></thead>
 <tbody>
 <tr><td>Few errors of both kinds</td><td class="num">95%</td><td class="num">95%</td><td class="num">50</td><td class="num">159 min</td><td class="num"></td></tr>
-<tr><td>More wrong items</td><td class="num">90%</td><td class="num">95%</td><td class="num">53</td><td class="num">131 min</td><td class="num">28 min</td></tr>
+<tr><td>More wrong photos</td><td class="num">90%</td><td class="num">95%</td><td class="num">53</td><td class="num">131 min</td><td class="num">28 min</td></tr>
 <tr><td>More missing favorites</td><td class="num">95%</td><td class="num">90%</td><td class="num">47</td><td class="num">112 min</td><td class="num">47 min</td></tr>
 <tr class="pick"><td>More of both</td><td class="num">90%</td><td class="num">90%</td><td class="num">50</td><td class="num">96 min</td><td class="num">63 min</td></tr>
 </tbody></table>
-<p>So all three are possible, but they do not save the same time. I think the reason is this. For high precision, you only have to be sure about the items that you return, and you can leave out the doubtful ones. For high recall, you also have to find the favorites that looked worse than they are, and these can be anywhere among many items.</p>
-<p>The other direction is hard. In my simulations I did not reach 98% for both within 7 hours, because the last items are too close to the cutoff.</p>
+<p>So all three are possible, but they do not save the same time. I think the reason is this. For high precision, you only have to be sure about the photos that you return, and you can leave out the doubtful ones. For high recall, you also have to find the favorites that looked worse than they are, and these can be anywhere among many photos.</p>
+<p>The other direction is hard. In my simulations I did not reach 98% for both within 7 hours, because the last photos are too close to the cutoff.</p>
 <h3>Does the best way to ask change?</h3>
-<p>With medium noise and these targets, it does not. The table shows the shortest time that I found for each way. I tried different list lengths, group sizes and numbers of items after the previews, and I allowed at most 7 hours.</p>
+<p>With medium noise and these targets, it does not. The table shows the shortest time that I found for each way. I tried different list lengths, group sizes and numbers of photos after the previews, and I allowed at most 7 hours.</p>
 <table class="plain targets">
 <thead><tr><th>Way to ask</th><th class="num">Precision 95%<span class="br">Recall 95%</span></th><th class="num">Precision 90%<span class="br">Recall 95%</span></th><th class="num">Precision 95%<span class="br">Recall 90%</span></th><th class="num">Precision 90%<span class="br">Recall 90%</span></th></tr></thead>
 <tbody>
@@ -146,17 +146,17 @@
 <tr><td>3. Focus without previews</td><td class="num">167 min</td><td class="num">147 min</td><td class="num">137 min</td><td class="num">121 min</td></tr>
 <tr class="pick"><td>4. Previews, then focus</td><td class="num">159 min</td><td class="num">131 min</td><td class="num">112 min</td><td class="num">96 min</td></tr>
 </tbody></table>
-<p>A knockout puts the items in order, so you can also end its list earlier or later. But this only exchanges one kind of error for the other. If 90% of the list must be correct, the best knockout can return only about 37 items, and they contain two thirds of your favorites. If the list must contain 90% of your favorites, it needs about 70 items, and only 64% of them are correct. A knockout becomes possible if about 75% is enough for both. It then takes about 70 minutes with previews, but way 4 needs at most 60.</p>
+<p>A knockout puts the photos in order, so you can also end its list earlier or later. But this only exchanges one kind of error for the other. If 90% of the list must be correct, the best knockout can return only about 37 photos, and they contain two thirds of your favorites. If the list must contain 90% of your favorites, it needs about 70 photos, and only 64% of them are correct. A knockout becomes possible if about 75% is enough for both. It then takes about 70 minutes with previews, but way 4 needs at most 60.</p>
 <p>What changes is how you use way 4:</p>
 <ol>
-<li>If the list must have few wrong items, return fewer than 50. Aim the late questions at the last place of the shorter list and not at rank 50. For 45 items, this gives about one percentage point more precision.</li>
-<li>If you must not miss favorites, return more than 50, and aim the late questions at the last place of the longer list. Keep more items after the previews, because an item that you drop there cannot come back.</li>
+<li>If the list must have few wrong photos, return fewer than 50. Aim the late questions at the last place of the shorter list and not at rank 50. For 45 photos, this gives about one percentage point more precision.</li>
+<li>If you must not miss favorites, return more than 50, and aim the late questions at the last place of the longer list. Keep more photos after the previews, because a photo that you drop there cannot come back.</li>
 <li>If both kinds of errors are fine, use the same method and stop earlier.</li>
 </ol>
-<p>Most of the errors are also small. With medium noise and 90 minutes, nearly all of the 50 items come from the true top 100. So a wrong item is usually one that you like almost as much.</p>
+<p>Most of the errors are also small. With medium noise and 90 minutes, nearly all of the 50 photos come from the true top 100. So a wrong photo is usually one that you like almost as much.</p>
 
 <h2>7. One real run</h2>
-<p>These questions started with a real task. I had 3,943 items and wanted 50 favorites. I looked at one preview of each item and kept 497. Then I picked 1 of 4 in each group, and I marked other items that I also liked, so 255 went on. A knockout put them in order from 1 to 50. At the end, 54 marked items that were not in the top 50 each got a chance against the item at rank 50. After the previews, this took 600 choices.</p>
+<p>These questions started with a real task. The items were not photos, but the question was the same. I had 3,943 items and wanted 50 favorites. I looked at one preview of each item and kept 497. Then I picked 1 of 4 in each group, and I marked other items that I also liked, so 255 went on. A knockout put them in order from 1 to 50. At the end, 54 marked items that were not in the top 50 each got a chance against the item at rank 50. After the previews, this took 600 choices.</p>
 <p>With the ideas from this note, I see two things to change. I kept only 13% of the items after one preview. And I used a knockout, which sorted the winners and depended on single answers. The marks corrected a part of that, because 33 of my final 50 items needed a mark at some point.</p>
 <h3>Does the noise model fit this run?</h3>
 <p>I cannot measure my own accuracy, because nobody knows my true top 50. But one number can be compared with the model. Of the 54 challengers, 18 stayed in the final 50. I simulated the same procedure with the three noise levels.</p>
@@ -184,17 +184,17 @@
 <div class="card">
 <p class="big"><b>Look wide, then focus</b><span>and decide early which errors you can accept</span></p>
 <ol class="rules">
-<li>Look at every item once, quickly, and keep many more than 50. In my model, about 800 items are good for 75 minutes, 1,000 for 90 minutes, and 1,300 for two hours.</li>
-<li>Pick the best few in small shuffled groups. Then use the remaining time for the items near the cutoff, and do not sort the winners.</li>
-<li>If a quick look tells you little about an item, skip the previews and plan for at least two hours.</li>
-<li>If a few favorites may be missing, return a shorter list. It is the cheapest way to have few wrong items.</li>
+<li>Look at every photo once, quickly, and keep many more than 50. In my model, about 800 photos are good for 75 minutes, 1,000 for 90 minutes, and 1,300 for two hours.</li>
+<li>Pick the best few in small shuffled groups. Then use the remaining time for the photos near the cutoff, and do not sort the winners.</li>
+<li>If a quick look tells you little about a photo, skip the previews and plan for at least two hours.</li>
+<li>If a few favorites may be missing, return a shorter list. It is the cheapest way to have few wrong photos.</li>
 </ol>
 </div>
 <p>These numbers have some limits:</p>
 <ul>
 <li>The noise levels are assumptions. The order of the methods is more reliable than the exact percentages.</li>
 <li>The errors in the model are independent. If a preview hides something, it hides it every time, and a second preview does not help as much as a new random error suggests.</li>
-<li>The times for groups of 8 and 16 are estimates. I also assume that you judge an item in a large group as well as in a small one.</li>
-<li>Real preferences may not fit on one scale, and they may change while you look at the items.</li>
+<li>The times for groups of 8 and 16 are estimates. I also assume that you judge a photo in a large group as well as in a small one.</li>
+<li>Real preferences may not fit on one scale, and they may change while you look at the photos.</li>
 <li>The methods are simple versions that I wrote for this note. A better method may find more in the same time.</li>
 </ul>

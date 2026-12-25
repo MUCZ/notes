@@ -160,7 +160,7 @@ function fig1() {
   makeLegend("f1-legend", ["low", "medium", "high"].map(k => ({ label: "Noise: " + k, color: LEVEL[k], kind: "line" })));
   const ranks = []; for (let i = 0; i <= 90; i++) ranks.push(51 * Math.pow(2500 / 51, i / 90));
   function draw() {
-    const s = SIGMA[kind], svg = $("f1"), p = frame(svg, { W: 700, H: 270, m: { l: 44, r: 18, t: 24, b: 42 }, x: [51, 2500], y: [0, 50], log: true, yt: [0, 10, 20, 30, 40, 50], xt: [51, 100, 200, 500, 1000, 2500], xl: "True rank of the other item (rank 50 is always in the pair)", yl: "Chance of a wrong answer" });
+    const s = SIGMA[kind], svg = $("f1"), p = frame(svg, { W: 700, H: 270, m: { l: 44, r: 18, t: 24, b: 42 }, x: [51, 2500], y: [0, 50], log: true, yt: [0, 10, 20, 30, 40, 50], xt: [51, 100, 200, 500, 1000, 2500], xl: "True rank of the other photo (rank 50 is always in the pair)", yl: "Chance of a wrong answer" });
     ["low", "medium", "high"].forEach(k => line(svg, ranks.map(r => [p.x(r), p.y(100 * wrong(r, s[k]))]), LEVEL[k]));
     const guide = svg.appendChild(el("line", { y1: p.t, y2: p.bottom, stroke: C.subtle, "stroke-width": 1, visibility: "hidden" }));
     const hit = svg.appendChild(el("rect", { x: p.l, y: p.t, width: p.pw, height: p.ph, fill: "transparent", style: "cursor:crosshair" }));
@@ -171,7 +171,7 @@ function fig1() {
       showTip(ev, "Rank 50 against rank " + num(r), ["low", "medium", "high"].map(k => ({ label: "Noise " + k + ":", value: pct(wrong(r, s[k])), color: LEVEL[k] })));
     });
     hit.addEventListener("mouseleave", () => { guide.setAttribute("visibility", "hidden"); hideTip(); });
-    $("f1-answer").innerHTML = "With medium noise, the worse item wins in <b>" + pct(wrong(100, s.medium)) + "</b> of the pairs of rank 50 and rank 100, and in <b>" + pct(wrong(500, s.medium)) + "</b> of the pairs of rank 50 and rank 500.";
+    $("f1-answer").innerHTML = "With medium noise, the lower-ranked photo wins in <b>" + pct(wrong(100, s.medium)) + "</b> of the pairs of rank 50 and rank 100, and in <b>" + pct(wrong(500, s.medium)) + "</b> of the pairs of rank 50 and rank 500.";
     makeDataTable("f1-data", "Show the numbers", ["Rank 50 against", "Low noise", "Medium noise", "High noise"], [51, 75, 100, 200, 500, 1000, 2500].map(r => ["rank " + num(r)].concat(["low", "medium", "high"].map(k => pct(wrong(r, s[k]))))));
   }
   draw();
@@ -184,7 +184,7 @@ const KIND = {
   two8: { label: "Previews, then focus", color: C.teal, kind: "line" },
   two4: { label: "The same with groups of 4", color: C.teal, kind: "dash", dash: "5 4" },
   direct8: { label: "Focus without previews", color: C.blue, kind: "line" },
-  knock: { label: "Knockout of all items", color: C.orange, kind: "dia" },
+  knock: { label: "Knockout of all photos", color: C.orange, kind: "dia" },
   preknock: { label: "Previews, then knockout", color: C.orange, kind: "diah" },
   preview: { label: "Previews only", color: C.ref, kind: "sq" }
 };
@@ -238,7 +238,7 @@ function fig3() {
   makeLegend("f3-legend", B.map((b, i) => ({ label: b + " minutes", color: col[i], kind: "line" })));
   function draw() {
     const R = DATA.keep[noise], Ms = [...new Set(R.map(r => r.M))].sort((a, b) => a - b), svg = $("f3");
-    const p = frame(svg, { W: 700, H: 310, m: { l: 44, r: 20, t: 24, b: 42 }, x: [250, 3200], y: [0, 100], log: true, yt: [0, 20, 40, 60, 80, 100], xt: [250, 400, 600, 1000, 1600, 2500, 3200], xl: "Items that you keep after the previews", yl: "Share of the true top 50 that you find" });
+    const p = frame(svg, { W: 700, H: 310, m: { l: 44, r: 20, t: 24, b: 42 }, x: [250, 3200], y: [0, 100], log: true, yt: [0, 20, 40, 60, 80, 100], xt: [250, 400, 600, 1000, 1600, 2500, 3200], xl: "Photos that you keep after the previews", yl: "Share of the true top 50 that you find" });
     const at = (b, m) => R.find(r => r.B === b && r.M === m).acc, best = {};
     B.forEach((b, i) => {
       line(svg, Ms.map(m => [p.x(m), p.y(at(b, m))]), col[i]);
@@ -249,11 +249,11 @@ function fig3() {
     Ms.forEach((m, i) => {
       const a = i ? (p.x(Ms[i - 1]) + p.x(m)) / 2 : p.l, z = i < Ms.length - 1 ? (p.x(Ms[i + 1]) + p.x(m)) / 2 : p.right;
       const h = svg.appendChild(el("rect", { x: a, y: p.t, width: z - a, height: p.ph, fill: "transparent", style: "cursor:crosshair" }));
-      h.addEventListener("mousemove", ev => { guide.setAttribute("x1", p.x(m)); guide.setAttribute("x2", p.x(m)); guide.setAttribute("visibility", "visible"); showTip(ev, "Keep " + num(m) + " items", B.map((b, j) => ({ label: b + " min:", value: Math.round(at(b, m)) + "%", color: col[j] }))); });
+      h.addEventListener("mousemove", ev => { guide.setAttribute("x1", p.x(m)); guide.setAttribute("x2", p.x(m)); guide.setAttribute("visibility", "visible"); showTip(ev, "Keep " + num(m) + " photos", B.map((b, j) => ({ label: b + " min:", value: Math.round(at(b, m)) + "%", color: col[j] }))); });
       h.addEventListener("mouseleave", () => { guide.setAttribute("visibility", "hidden"); hideTip(); });
     });
     $("f3-answer").innerHTML = "With " + noise + " noise, the best number to keep is about <b>" + num(best[75]) + "</b> for 75 minutes, <b>" + num(best[120]) + "</b> for 120 minutes, and <b>" + num(best[180]) + "</b> for 180 minutes.";
-    makeDataTable("f3-data", "Show the numbers", ["Items kept"].concat(B.map(b => b + " min")), Ms.map(m => [num(m)].concat(B.map(b => fmt1(at(b, m)) + "%"))));
+    makeDataTable("f3-data", "Show the numbers", ["Photos kept"].concat(B.map(b => b + " min")), Ms.map(m => [num(m)].concat(B.map(b => fmt1(at(b, m)) + "%"))));
   }
   draw();
 }
@@ -283,10 +283,10 @@ function fig4() {
     hit.addEventListener("mousemove", ev => {
       const b = svg.getBoundingClientRect(), L = Math.max(30, Math.min(80, Math.round(30 + 50 * ((ev.clientX - b.left) / b.width * 450 - p.l) / p.pw))), v = pr(c, L);
       guide.setAttribute("x1", p.x(L)); guide.setAttribute("x2", p.x(L)); guide.setAttribute("visibility", "visible");
-      showTip(ev, "Return " + L + " items", [{ label: "Precision:", value: fmt1(v[0]) + "%", color: C.blue }, { label: "Recall:", value: fmt1(v[1]) + "%", color: C.orange }]);
+      showTip(ev, "Return " + L + " photos", [{ label: "Precision:", value: fmt1(v[0]) + "%", color: C.blue }, { label: "Recall:", value: fmt1(v[1]) + "%", color: C.orange }]);
     });
     hit.addEventListener("mouseleave", () => { guide.setAttribute("visibility", "hidden"); hideTip(); });
-    $("f4-stats").innerHTML = [45, 50, 55].map(L => { const v = pr(c, L); return "<div><b>" + L + " items</b>precision " + fmt1(v[0]) + "%, recall " + fmt1(v[1]) + "%</div>"; }).join("");
+    $("f4-stats").innerHTML = [45, 50, 55].map(L => { const v = pr(c, L); return "<div><b>" + L + " photos</b>precision " + fmt1(v[0]) + "%, recall " + fmt1(v[1]) + "%</div>"; }).join("");
   }
   draw();
   // Map of targets
@@ -307,7 +307,7 @@ function fig4() {
       map.appendChild(d);
     });
   });
-  makeDataTable("f4-data", "Show the numbers", ["Time", "Precision, 45 items", "Recall, 45 items", "Both, 50 items", "Precision, 55 items", "Recall, 55 items", "Kept, for 50 items"], cv.map(c => [c.B + " min", fmt1(pr(c, 45)[0]) + "%", fmt1(pr(c, 45)[1]) + "%", fmt1(pr(c, 50)[0]) + "%", fmt1(pr(c, 55)[0]) + "%", fmt1(pr(c, 55)[1]) + "%", c.way["50"][1] < 5000 ? num(c.way["50"][1]) : "all"]));
+  makeDataTable("f4-data", "Show the numbers", ["Time", "Precision, 45 photos", "Recall, 45 photos", "Both, 50 photos", "Precision, 55 photos", "Recall, 55 photos", "Kept, for 50 photos"], cv.map(c => [c.B + " min", fmt1(pr(c, 45)[0]) + "%", fmt1(pr(c, 45)[1]) + "%", fmt1(pr(c, 50)[0]) + "%", fmt1(pr(c, 55)[0]) + "%", fmt1(pr(c, 55)[1]) + "%", c.way["50"][1] < 5000 ? num(c.way["50"][1]) : "all"]));
 }
 
 // ---------- Fig. 5: the real run against the model ----------

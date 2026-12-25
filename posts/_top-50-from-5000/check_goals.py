@@ -1,7 +1,7 @@
 # run inside check.py: numbers of Section 6
 up = lambda x: int(x+.5)                      # same rounding as the chart
 base = up(g(95, 95)["t"])
-for lab, p, q in (("Few errors of both kinds", 95, 95), ("More wrong items", 90, 95), ("More missing favorites", 95, 90), ("More of both", 90, 90)):
+for lab, p, q in (("Few errors of both kinds", 95, 95), ("More wrong photos", 90, 95), ("More missing favorites", 95, 90), ("More of both", 90, 90)):
     t = up(g(p, q)["t"]); saved = "" if (p, q) == (95, 95) else rf"\s*{base-t} min"
     ok(re.search(rf"{lab}\s*{p}%\s*{q}%\s*{g(p, q)['L']}\s*{t} min{saved}", text), f"goal row {lab}")
 says(f"A list of 50 that is 95% correct takes about {base} minutes. If 90% is enough, it takes about {round(g(90, 90)['t'])} minutes")
@@ -26,7 +26,7 @@ ok(all(W["knock"][k] is None for k in four), "knockout reaches a target")
 for lab, k in (("3. Focus without previews", "direct"), ("4. Previews, then focus", "two")):
     ok(re.search(re.escape(lab)+r"\s*"+r"\s*".join(f"{up(W[k][x]['t'])} min" for x in four), text), f"ways table {k}")
 ok(all(abs(W["two"][k]["t"]-g(*map(int, k.split("-")))["t"]) < .01 for k in four), "ways table and target map differ")
-says(f"can return only about {W['knockP90']['L']} items, and they contain two thirds"); ok(abs(W["knockP90"]["recall"]-66.7) < 1.5, "two thirds")
-says(f"it needs about {W['knockR90']['L']} items, and only {W['knockR90']['precision']:.0f}% of them are correct")
+says(f"can return only about {W['knockP90']['L']} photos, and they contain two thirds"); ok(abs(W["knockP90"]["recall"]-66.7) < 1.5, "two thirds")
+says(f"it needs about {W['knockR90']['L']} photos, and only {W['knockR90']['precision']:.0f}% of them are correct")
 ok(up(W["knock"]["75-75"]["t"]) == 70 and W["two"]["75-75"]["t"] <= 60, "75% for both")
 ok(all(2*r["acc"] < 180 for r in S["medium"] if r["kind"] == "preview"), "previews only")
