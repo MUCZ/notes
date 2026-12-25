@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How do I find my top 50 out of 5,000?</title>
+<meta name="description" content="Suppose you have 5,000 items and want to find your 50 favorites with only your own feedback. Some of your answers are wrong. This note compares how much different methods find in a given time.">
+<meta name="date" content="2026-12-25">
+<meta name="status" content="checkpoint">
+<meta name="tags" content="ranking, feedback, simulation">
+<style>
+:root{
+  --bg:#fafaf8;--surface:#ffffff;--text:#18181b;--muted:#52525b;--subtle:#71717a;--border:#e4e4e7;--accent:#1d4ed8;
+  --blue:#3f78b5;--blue-soft:#dfe9f4;--orange:#d4723c;--orange-soft:#f8e6db;--teal:#2f9b7d;--teal-soft:#cfe8df;--neutral:#ecebe5;--muted-bar:#b9b6ab;
+  --grid:#eeede9;--hair:#a1a1aa;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.72;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+main{max-width:740px;margin:0 auto;padding:48px 24px 96px}
+nav.back{margin-bottom:32px;font-size:14px}
+nav.back a{color:var(--subtle);text-decoration:none}
+nav.back a:hover{color:var(--text)}
+header{padding-bottom:24px;margin-bottom:32px;border-bottom:1px solid var(--border)}
+.meta{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--subtle);margin-bottom:12px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;background:#eff6ff;color:#1d4ed8}
+h1{margin:0;font-size:32px;line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+h2{margin:56px 0 12px;font-size:22px;letter-spacing:-.01em;line-height:1.35}
+h3{margin:32px 0 8px;font-size:16.5px;letter-spacing:-.005em;line-height:1.45}
+p,ul,ol{margin:0 0 16px}
+li{margin:0 0 6px}
+a{color:var(--accent);text-underline-offset:2px}
+.lead{font-size:18px;line-height:1.7}
+.short{margin:16px 0 20px;padding:14px 18px;border-radius:12px;background:#f1f5fa;color:#2b3f55}
+.short p{margin:0 0 10px}.short p:last-child{margin:0}
+.var{line-height:1;white-space:nowrap;font-family:"STIX Two Math","Cambria Math",Georgia,"Times New Roman",serif;font-style:italic;font-size:1.05em}
+.var i{font-style:normal}
+.var sub{font-style:normal;font-size:.72em}
+
+/* tables inside prose */
+.plain{width:100%;border-collapse:collapse;margin:8px 0 20px;font-size:14.5px;line-height:1.55}
+.plain th{font-weight:500;color:var(--subtle);font-size:13px;text-align:left}
+.plain th,.plain td{padding:8px 14px 8px 0;border-bottom:1px solid var(--border);vertical-align:top}
+.plain td:last-child,.plain th:last-child{padding-right:0}
+.plain .num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.plain th.num{text-align:right}
+.plain td.no{color:var(--subtle)}
+.plain th.num .br{display:block}
+.yes{color:#1f7a61}.no{color:#a5542a}.mid{color:#8a611c}
+tr.pick td{background:#f1f5fa}
+tr.pick td:first-child{box-shadow:-10px 0 0 #f1f5fa}tr.pick td:last-child{box-shadow:10px 0 0 #f1f5fa}
+
+.rules{list-style:none;counter-reset:r;margin:4px 0 22px;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.rules li{counter-increment:r;position:relative;margin:0;padding:11px 18px 11px 46px;border-top:1px solid var(--grid)}
+.rules li:first-child{border-top:0}
+.rules li::before{content:counter(r);position:absolute;left:18px;color:var(--blue);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* theory equation steps */
+.step{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:4px 28px;align-items:center;padding:18px 0;border-top:1px solid var(--border)}
+.step:last-of-type{border-bottom:1px solid var(--border);margin-bottom:22px}
+.step h3{margin:0 0 4px}.step p{margin:0;font-size:15.5px;line-height:1.65}
+.eq{padding:14px 12px;border-radius:12px;background:#f5f5f2;text-align:center;overflow-x:auto;overflow-y:hidden}
+.eq math{font-size:1.15em}
+.eq.solo{margin:14px 0 18px}
+.step .eq{padding-inline:10px}.step .eq math{font-size:1.08em}
+
+/* figures */
+figure{margin:28px 0 32px;padding:20px 22px 16px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+figure.wide{margin-inline:calc((100% - min(1000px,100vw - 48px))/2)}
+figcaption{margin:0 0 14px}
+.no-label{display:block;font-size:12.5px;color:var(--subtle)}
+.fig-title{display:block;font-size:16.5px;font-weight:600;line-height:1.4;letter-spacing:-.005em}
+.how{display:block;font-size:14px;line-height:1.6;color:var(--muted);margin-top:4px;max-width:760px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 24px;margin:0 0 14px;align-items:center}
+.ctl{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--subtle)}
+.seg{display:inline-flex;gap:3px;padding:3px;border-radius:9px;background:#f3f3f0}
+.seg button{font:inherit;font-size:13px;line-height:1.3;border:0;border-radius:7px;padding:5px 11px;background:none;color:var(--muted);cursor:pointer}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(24,24,27,.14)}
+.range{display:grid;grid-template-columns:auto auto;column-gap:14px;row-gap:2px;flex:1 1 220px;min-width:190px;max-width:340px}
+.range output{justify-self:end;color:var(--text);font-variant-numeric:tabular-nums;font-weight:500}
+.range input{grid-column:1/3;width:100%;margin:2px 0 0;accent-color:var(--blue)}
+button:focus-visible,input:focus-visible,summary:focus-visible,svg:focus-visible{outline:2px solid #93b4d8;outline-offset:2px;border-radius:7px}
+
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 34px}
+.panel{display:flex;flex-direction:column}.panel .plot{margin-top:auto}
+.panel h4{margin:0 0 2px;font-size:14px;font-weight:600;line-height:1.45}
+.panel .sub{margin:0 0 10px;font-size:12.5px;line-height:1.5;color:var(--subtle)}
+.plot{position:relative}
+.plot svg{display:block;width:100%}
+svg text{fill:var(--subtle);font-size:12px;font-variant-numeric:tabular-nums;font-family:inherit}
+svg text.strong{fill:var(--text);font-weight:600}
+svg text.c-text{fill:var(--text)}
+svg text.c-teal{fill:var(--teal)}
+svg text.c-blue{fill:var(--blue)}
+svg text.c-orange{fill:var(--orange)}
+svg text.halo{paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+svg text.on{fill:#fff;font-weight:600;font-size:11px}
+
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;flex:none}
+.legend i.line{height:3px;border-radius:2px}
+.legend i.dash{height:0;border-top:2px dashed;border-radius:0}
+.legend i.dia,.legend i.diah{width:9px;height:9px;border-radius:1px;transform:rotate(45deg)}
+.legend i.diah{background:#fff!important;border:2px solid var(--orange)}
+.legend i.sq{width:9px;height:9px;border-radius:2px}
+
+.answer{margin:0 0 12px;font-size:14.5px;color:var(--muted);line-height:1.6}
+.answer b{font-size:17.5px;font-weight:600;color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 20px;margin:14px 0 0}
+.stats div{font-size:12.5px;color:var(--subtle);line-height:1.45}
+.stats b{display:block;font-size:21px;font-weight:600;color:var(--text);line-height:1.3;font-variant-numeric:tabular-nums}
+
+/* the four ways */
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 24px;margin-inline:calc((100% - min(860px,100vw - 48px))/2)}
+.way{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:15px 17px 14px}
+.way h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px}
+.way h3 i{width:10px;height:10px;border-radius:3px;flex:none}
+.way svg{display:block;width:100%;margin:0 0 9px}
+.way p{margin:0;font-size:14px;line-height:1.6;color:var(--muted)}
+
+/* map of targets */
+.smap{display:grid;gap:4px;margin:6px 0 4px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.smap .hd{color:var(--subtle);text-align:center;padding:4px 2px;font-size:12px}
+.smap .hd:first-child{text-align:left}
+.smap .rl{color:var(--muted);display:flex;align-items:center}
+.smap .cell{border-radius:7px;padding:9px 4px 8px;text-align:center;line-height:1.35}
+.smap .cell b{display:block;font-weight:600;font-size:13.5px}
+.smap .cell small{display:block;font-size:11.5px;color:#3f3f46}
+.smap .none{background:#f3f3f0;color:var(--subtle)}
+.smap .none b{font-weight:500;font-size:12.5px}.smap .none small{color:var(--subtle)}
+
+/* tooltip */
+#tip{position:fixed;z-index:20;pointer-events:none;display:none;min-width:130px;padding:8px 11px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 16px rgba(24,24,27,.08);font-size:12.5px;line-height:1.5;color:var(--text);white-space:nowrap}
+#tip strong{display:block;font-weight:600;margin-bottom:2px}
+#tip div{display:flex;align-items:center;gap:7px}#tip div i{width:10px;height:3px;border-radius:2px;flex:none}
+#tip b{font-weight:600;font-variant-numeric:tabular-nums}#tip span{color:var(--subtle)}
+
+details.data{margin-top:12px;font-size:13px}
+details.data summary{cursor:pointer;color:var(--subtle);width:max-content}
+details.data .scroll{overflow:auto;max-height:340px;margin-top:8px}
+details.data table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}
+details.data th,details.data td{padding:5px 14px 5px 0;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap;font-weight:400}
+details.data th{color:var(--subtle);position:sticky;top:0;background:#fff;font-weight:500}
+details.data th:first-child,details.data td:first-child{text-align:left}
+
+/* earlier work */
+.papers{margin:20px 0 28px;margin-inline:calc((100% - min(1080px,100vw - 48px))/2);background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.papers table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.2px;line-height:1.55}
+.papers col.t{width:23%}
+.papers thead th{position:sticky;top:0;font-weight:500;font-size:12.5px;color:var(--subtle);text-align:left;padding:11px 12px;background:#f7f7f4;border-bottom:1px solid var(--border)}
+.papers td{padding:12px;vertical-align:top;border-top:1px solid var(--grid);color:#3f3f46}
+.papers td:first-child{padding-left:18px}.papers thead th:first-child{padding-left:18px}
+.papers td:last-child{background:#f8fafc;color:#2b3f55}
+.papers .group td{background:#fbfbf9;color:var(--text);font-weight:600;font-size:14px;padding:15px 18px 9px;border-top:1px solid var(--border)}
+.papers .name{display:block;font-weight:600;line-height:1.45;color:var(--text)}
+.papers .name a{color:inherit;text-decoration-color:#c7c7cc}
+.papers .by{display:block;margin-top:3px;font-size:12.3px;color:var(--subtle)}
+
+/* summary card */
+.card{margin:22px 0;padding:20px 22px 8px;border-radius:14px;background:#f1f5fa}
+.card .big{display:flex;align-items:baseline;gap:14px;margin:0 0 10px;flex-wrap:wrap}
+.card .big b{font-size:40px;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:var(--blue)}
+.card .big span{color:#2b3f55;font-size:15px}
+.card .rules{background:#fff;border-color:#dbe5ef}
+
+.basis{color:var(--subtle)}
+@media(max-width:720px){
+  main{padding:32px 18px 72px}
+  .panels,.ways,.step{grid-template-columns:minmax(0,1fr)}
+  figure{padding:16px 14px 12px}
+  .plot{overflow-x:auto}.plot svg.big{min-width:680px}
+  .papers{overflow-x:auto}.papers table{min-width:860px}
+  .plain{font-size:13.5px;display:block;overflow-x:auto}
+  .plain.targets td:first-child{min-width:120px}
+}
+
+footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--border);font-size:13px;color:var(--subtle);line-height:1.65}
+</style>
+</head>
+<body>
+<main>
+<nav class="back"><a href="../">&larr; Notes</a></nav>
+<header>
+<div class="meta"><span>2026-12-25</span><span class="badge">Checkpoint</span></div>
+<h1>How do I find my top 50 out of 5,000?</h1>
+</header>
+<article>
+<h2>1. The question</h2>
+<p class="lead">Suppose you have 5,000 items, and you want to find your 50 favorites in any order with only your own feedback. No AI model scores the items for you.</p>
+<p>This looks like a sorting problem, but two things make it different. Every answer costs some of your time, and some of your answers are wrong. So I ask two questions in this note. How much of the true top 50 can you find in a given time? And what changes if you accept some errors in the result?</p>
+<div class="short">
+<p>The short answer from my simulations: look at all the items quickly, keep many more than 50, and spend the rest of your time on the items near the cutoff. With medium noise, this finds about 89% of the true top 50 in 90 minutes and about 93% in two hours.</p>
+<p>If you accept errors, it matters which kind. A list of 50 that is 95% correct takes about 159 minutes. If 90% is enough, it takes about 96 minutes. A shorter list of 45 that is 95% correct takes only about 91 minutes, but it misses about 7 of your 50 favorites.</p>
+<p>These numbers come from a model and not from a study with people. The noise levels are assumptions, and so are some of the times.</p>
+</div>
+
+<h2>2. The model</h2>
+<p>Each item <span class="var">i</span> has a hidden score <span class="var">u<sub>i</sub></span>, which says how much you like it. The scores follow a normal distribution with a standard deviation of 1. The true top 50 are the 50 items with the highest scores. Nobody can see the scores, so all the information must come from your answers.</p>
+<h3>Some answers are wrong</h3>
+<p>Human feedback is not always correct, so the model contains this from the start. Each time you look at an item, you see its score plus a random error, and you answer by what you see. A new look has a new error, so the same question can get a different answer the next time. A quick preview has a larger error than a full look.</p>
+<div class="step"><div><h3>One look</h3><p>The size of the error is <span class="var">σ</span>. I use <span class="var">σ<sub>1</sub></span> for a quick preview and <span class="var">σ<sub>2</sub></span> for a full look.</p></div><div class="eq"><math display="block"><mrow><mtext>what you see</mtext><mo>=</mo><msub><mi>u</mi><mi>i</mi></msub><mo>+</mo><mi>ε</mi><mo>,</mo><mspace width="0.5em"/><mi>ε</mi><mo>∼</mo><mi>N</mi><mo>(</mo><mn>0</mn><mo>,</mo><msup><mi>σ</mi><mn>2</mn></msup><mo>)</mo></mrow></math></div></div>
+<div class="step"><div><h3>The chance of a wrong answer</h3><p>You compare two items, and their scores differ by <span class="var">d</span>. The formula gives the chance that you pick the worse one, where <span class="var">Φ</span> is the normal distribution function. If the items are nearly equal, the chance is close to 50%. If they are far apart, it is close to zero.</p></div><div class="eq"><math display="block"><mrow><mi>P</mi><mo>(</mo><mtext>wrong</mtext><mo>)</mo><mo>=</mo><mi>Φ</mi><mrow><mo>(</mo><mo>−</mo><mfrac><mi>d</mi><mrow><msqrt><mn>2</mn></msqrt><mspace width="0.15em"/><mi>σ</mi></mrow></mfrac><mo>)</mo></mrow></mrow></math></div></div>
+<p>I do not model why an answer is wrong. There can be many reasons, and the model needs only the probability.</p>
+
+<figure>
+<figcaption><span class="no-label">Fig. 1</span><span class="fig-title">Close items give more wrong answers</span><span class="how">You compare the item at rank 50 with another item. The lines show how often the worse item wins. The chance is high near the cutoff, and this is where a method has to decide.</span></figcaption>
+<div class="controls" id="f1-controls"></div>
+<p class="answer" id="f1-answer"></p>
+<div class="legend" id="f1-legend"></div>
+<div class="plot"><svg id="f1" role="img" aria-label="Lines that show the chance of a wrong answer for rank 50 against other ranks at three noise levels"></svg></div>
+<details class="data" id="f1-data"></details>
+</figure>
+
+<p>I could not measure the noise of a real person well enough, so I show three levels. Each level has twice the error of the level before it.</p>
+<table class="plain">
+<thead><tr><th>Noise</th><th class="num">Preview <span class="var">σ<sub>1</sub></span></th><th class="num">Full look <span class="var">σ<sub>2</sub></span></th><th class="num">Wrong, full look,<br>rank 50 and 100</th><th class="num">Wrong, preview,<br>rank 50 and 500</th></tr></thead>
+<tbody>
+<tr><td>Low</td><td class="num">0.425</td><td class="num">0.125</td><td class="num">6%</td><td class="num">4%</td></tr>
+<tr class="pick"><td>Medium</td><td class="num">0.85</td><td class="num">0.25</td><td class="num">22%</td><td class="num">19%</td></tr>
+<tr><td>High</td><td class="num">1.7</td><td class="num">0.5</td><td class="num">35%</td><td class="num">33%</td></tr>
+</tbody></table>
+
+<h3>Every answer takes time</h3>
+<p>The times come from the save points of one real run, which Section 7 describes. A save point shows only how many questions were done at that moment, so the times are rough.</p>
+<table class="plain">
+<thead><tr><th>Question</th><th class="num">Time</th><th>Where the number comes from</th></tr></thead>
+<tbody>
+<tr><td>A page of 16 previews</td><td class="num">7.55 s</td><td>113 pages took 8.25 s each. I count 0.35 s for each item that was kept, and the rest is the page</td></tr>
+<tr><td>Pick 1 of 2</td><td class="num">2.30 s</td><td>Fits the fast stretches of the run</td></tr>
+<tr><td>Pick 1 of 4</td><td class="num">3.60 s</td><td>Fits the fast stretches of the run</td></tr>
+<tr><td>Pick 2 of 8, or 4 of 8</td><td class="num">6.55 s, 7.25 s</td><td class="basis">My estimate, not measured</td></tr>
+<tr><td>Pick 1 of 16</td><td class="num">11.40 s</td><td class="basis">My estimate, not measured</td></tr>
+</tbody></table>
+<p>For larger groups I add 0.65 seconds for each extra option and 0.35 seconds for each extra pick. In two fast stretches with 339 choices, the model gives 963 seconds and the real time was 1,008 seconds. In three slow stretches with 119 choices, the model gives 421 seconds and the real time was 1,085 seconds. I do not know how much of that was a break. If I count all stretches, the previews take 1.27 times as long and the choices take 1.51 times as long. So I show each time as a range and not as one number.</p>
+
+<h2>3. Three facts that shape the answer</h2>
+<div class="step"><div><h3>The order is extra work</h3><p>To name the 50 items without an order, you need about 400 bits of information, where one bit is one balanced yes-or-no answer. To sort the 50 items as well, you need 214 bits more. So the order costs about half as much information again, and a list without an order does not need it.</p></div><div class="eq"><math display="block"><mrow><msub><mi>log</mi><mn>2</mn></msub><mrow><mo>(</mo><mfrac linethickness="0"><mn>5000</mn><mn>50</mn></mfrac><mo>)</mo></mrow><mo>≈</mo><mn>400</mn></mrow></math><math display="block" style="margin-top:8px"><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>(</mo><mn>50</mn><mo>!</mo><mo>)</mo><mo>≈</mo><mn>214</mn></mrow></math></div></div>
+<div class="step"><div><h3>Fewer questions can take the same time</h3><p>A knockout with groups of 8 needs 961 questions to find a sorted top 50. With groups of 16 it needs only 532. But each question takes longer to read, so the time falls only from 94 to 91 minutes. I compare minutes and not clicks for this reason.</p></div><div class="eq"><math display="block"><mrow><mn>961</mn><mo>×</mo><mn>5.9</mn><mspace width="0.2em"/><mtext>s</mtext><mo>≈</mo><mn>94</mn><mspace width="0.2em"/><mtext>min</mtext></mrow></math><math display="block" style="margin-top:8px"><mrow><mn>532</mn><mo>×</mo><mn>10.2</mn><mspace width="0.2em"/><mtext>s</mtext><mo>≈</mo><mn>91</mn><mspace width="0.2em"/><mtext>min</mtext></mrow></math></div></div>
+<div class="step"><div><h3>Half the misses need four times the looks</h3><p>Suppose that every item gets <span class="var">n</span> full looks, and that each look gives you a number. The average has an error of <span class="var">σ<sub>2</sub>/√<i>n</i></span>. If this error is small, the share of the top 50 that you miss is in proportion to it.</p></div><div class="eq"><math display="block"><mrow><mtext>missed share</mtext><mo>≈</mo><mn>1.06</mn><mo>×</mo><mfrac><msub><mi>σ</mi><mn>2</mn></msub><msqrt><mi>n</mi></msqrt></mfrac></mrow></math></div></div>
+<table class="plain bound">
+<thead><tr><th>Full looks at each item, medium noise</th><th class="num">1</th><th class="num">4</th><th class="num">16</th><th class="num">64</th></tr></thead>
+<tbody><tr><td>Share of the true top 50 that you find</td><td class="num">74%</td><td class="num">87%</td><td class="num">93%</td><td class="num">97%</td></tr></tbody></table>
+<p>The reason is that the items near the cutoff are very close to each other. Around rank 50, the next score is only about 0.0075 lower, and one full look with medium noise has an error of 0.25. So the last few places are hard for every method. After a first look at everything, it makes sense to use most of the time near the cutoff.</p>
+
+<h2>4. Four ways to ask</h2>
+<p>I compare four ways to get from 5,000 items to 50. Way 4 is a combination of ways 1 and 3.</p>
+<div class="ways">
+<div class="way"><h3><i style="background:#52525b"></i>1. Previews only</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="150" height="26" rx="6" fill="#ecebe5"/><text x="76" y="31" text-anchor="middle" class="c-text">5,000 previews</text><path d="M158 27h152m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="318" y="14" width="42" height="26" rx="6" fill="#52525b"/><text x="339" y="31" text-anchor="middle" class="on">50</text></svg><p>You look at each item once in a grid and keep about 50. This is the fastest way, but one noisy look decides everything.</p></div>
+<div class="way"><h3><i style="background:#d4723c"></i>2. Knockout</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="66" height="26" rx="6" fill="#ecebe5"/><text x="34" y="31" text-anchor="middle" class="c-text">5,000</text><path d="M74 27h18m-6-5l6 5-6 5M242 27h68m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="99" y="14" width="136" height="26" rx="6" fill="#f8e6db"/><text x="167" y="31" text-anchor="middle" class="c-text">winner goes on</text><rect x="318" y="14" width="58" height="26" rx="6" fill="#d4723c"/><text x="347" y="31" text-anchor="middle" class="on">1 to 50</text></svg><p>Items meet in small groups, and only the winner goes on. After the first winner, the same tree gives the second, and so on up to 50. One wrong answer can hide a good item behind a weaker one.</p></div>
+<div class="way"><h3><i style="background:#3f78b5"></i>3. Focus on the cutoff</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="66" height="26" rx="6" fill="#ecebe5"/><text x="34" y="31" text-anchor="middle" class="c-text">5,000</text><path d="M74 27h18m-6-5l6 5-6 5M196 27h14m-6-5l6 5-6 5M296 27h14m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="99" y="14" width="92" height="26" rx="6" fill="#dfe9f4"/><text x="145" y="31" text-anchor="middle" class="c-text">groups of 8</text><rect x="217" y="14" width="74" height="26" rx="6" fill="#dfe9f4"/><text x="254" y="31" text-anchor="middle" class="c-text">near 50</text><rect x="318" y="14" width="42" height="26" rx="6" fill="#3f78b5"/><text x="339" y="31" text-anchor="middle" class="on">50</text></svg><p>You see the items in shuffled groups of 8 and pick the best ones. A small model estimates the scores from all your past answers. The later questions show only items that may be just inside or just outside the top 50.</p></div>
+<div class="way"><h3><i style="background:#2f9b7d"></i>4. Previews, then focus</h3><svg viewBox="0 0 380 54" aria-hidden="true"><rect x="1" y="14" width="122" height="26" rx="6" fill="#ecebe5"/><text x="62" y="31" text-anchor="middle" class="c-text">5,000 previews</text><path d="M129 27h14m-6-5l6 5-6 5M221 27h14m-6-5l6 5-6 5M298 27h13m-6-5l6 5-6 5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><rect x="149" y="14" width="67" height="26" rx="6" fill="#cfe8df"/><text x="182" y="31" text-anchor="middle" class="c-text">1,000</text><rect x="241" y="14" width="53" height="26" rx="6" fill="#cfe8df"/><text x="267" y="31" text-anchor="middle" class="c-text">near 50</text><rect x="318" y="14" width="42" height="26" rx="6" fill="#2f9b7d"/><text x="339" y="31" text-anchor="middle" class="on">50</text></svg><p>The previews remove most of the items, and the rest go through way 3. A good item that you drop in the previews never comes back, so you have to keep many more than 50.</p></div>
+</div>
+<p>The small model in ways 3 and 4 uses only your answers. It does not know what the items are, and it does not know the noise level.</p>
+
+<h2>5. Time against accuracy</h2>
+<div class="short"><p>In short: with medium noise, previews and then focus give the best result up to about two hours. After that, the previews no longer matter much. A knockout is far less accurate for the same time.</p></div>
+<p>I first asked myself if one chart can compare such different methods at all. I think that it can, if three conditions are true. All methods see the same items and the same noise. All methods pay the same time for the same question. Some methods can stop at any time, so each of them is a line. A knockout has a result only at the end, so it is one point.</p>
+
+<figure class="wide">
+<figcaption><span class="no-label">Fig. 2</span><span class="fig-title">What each method finds in a given time</span><span class="how">Higher is better, and further left is faster. Each point is the average of 800 simulated runs. The pale line through a point shows the range of its time. “All stretches” uses the slower times from Section 2, and “Groups of 8 slower” adds 35% to every question with 8 or more items.</span></figcaption>
+<div class="controls" id="f2-controls"></div>
+<p class="answer" id="f2-answer"></p>
+<div class="legend" id="f2-legend"></div>
+<div class="plot"><svg id="f2" class="big" role="img" aria-label="Scatter chart of time in minutes against the share of the true top 50 that each method finds"></svg></div>
+<details class="data" id="f2-data"></details>
+</figure>
+
+<p>I see four things in this chart.</p>
+<ol>
+<li>With medium noise, way 4 is the best choice for the first two hours. It finds 76% in 60 minutes, 89% in 90 minutes and 93% in 120 minutes.</li>
+<li>Without previews, the first look at all the items already takes 68 minutes, so this way starts slowly. From about 150 minutes, the two ways differ by less than one percentage point.</li>
+<li>All the knockouts of 5,000 items stay between 75% and 78%, and they take 91 to 213 minutes. They ask each question once, so more time does not correct a wrong answer.</li>
+<li>After about 90%, the lines become flat. Way 4 needs 60 minutes more to go from 93% to 95%, and another 60 minutes to reach 96%. This is the third fact from Section 3.</li>
+</ol>
+<h3>What the noise changes</h3>
+<p>The table shows the same methods at the three noise levels. The noise changes the result more than the choice between ways 3 and 4 does.</p>
+<table class="plain">
+<thead><tr><th>Method</th><th class="num">Time</th><th class="num">Low noise</th><th class="num">Medium noise</th><th class="num">High noise</th></tr></thead>
+<tbody>
+<tr><td>1. Previews only</td><td class="num">40 min</td><td class="num">59%</td><td class="num">33%</td><td class="num">13%</td></tr>
+<tr><td>2. Knockout, 1 of 4</td><td class="num">118 min</td><td class="num">87%</td><td class="num">76%</td><td class="num">59%</td></tr>
+<tr><td>3. Focus without previews</td><td class="num">120 min</td><td class="num">95%</td><td class="num">90%</td><td class="num">77%</td></tr>
+<tr class="pick"><td>4. Previews, then focus</td><td class="num">120 min</td><td class="num">98%</td><td class="num">93%</td><td class="num">76%</td></tr>
+</tbody></table>
+<p>With high noise, the previews say so little that they stop being useful. At 120 minutes both ways are about equal, and at 150 minutes the way without previews finds 84% against 81%. So the previews are worth their time only if a quick look already tells you something.</p>
+<p>The result also depends on groups of 8, which I did not measure. If I use groups of 4, way 4 finds 90% instead of 93% in 120 minutes, and it is still far better than a knockout. If your answers in groups of 8 have 50% more error than in small groups, then groups of 4 are the better choice.</p>
+
+<h3>How many items to keep after the previews</h3>
+<p>Way 4 needs one decision from you, which is the number of items to keep after the previews. If you keep too few, good items are already gone. If you keep too many, no time is left to compare them.</p>
+<figure>
+<figcaption><span class="no-label">Fig. 3</span><span class="fig-title">Keep more items if you have more time</span><span class="how">Each line is one time budget for way 4, and the dot shows its best point. The times are those of the fast stretches.</span></figcaption>
+<div class="controls" id="f3-controls"></div>
+<p class="answer" id="f3-answer"></p>
+<div class="legend" id="f3-legend"></div>
+<div class="plot"><svg id="f3" role="img" aria-label="Lines that show the share found against the number of items kept, for five time budgets"></svg></div>
+<details class="data" id="f3-data"></details>
+</figure>
+<p>With too few items the result falls slowly, but with too many it can fall suddenly. With medium noise and 90 minutes, 600 items give 87%, 1,000 give 89%, and 2,000 give only 66%, because the time ends soon after the first look at them. For budgets up to two hours, the best number has a simple property. The first full look at the items that you kept takes about a quarter to a third of the time that remains after the previews.</p>
+
+<h2>6. If some errors are acceptable</h2>
+<div class="short"><p>In short: with a list of 50 items, precision and recall are the same number. If some favorites may be missing, a shorter list saves a lot of time. If some items in the list may be wrong, a longer list saves less. For all these targets, the best way to ask stays the same.</p></div>
+<p>Two numbers describe the errors. Precision is the share of your list that is correct. Recall is the share of the true top 50 that is in your list. I call the length of the list <span class="var">L</span>, and <span class="var">H</span> is the number of true top 50 items in it.</p>
+<div class="step"><div><h3>A list of 50 has only one number</h3><p>If the list has 50 items, each wrong item takes the place of a missing one. So precision and recall are equal, and you cannot give up only one of them. For that, you have to change the length. A list of 45 has a recall of at most 90%, and a list of 55 has a precision of at most 91%.</p></div><div class="eq"><math display="block"><mrow><mtext>precision</mtext><mo>=</mo><mfrac><mi>H</mi><mi>L</mi></mfrac></mrow></math><math display="block" style="margin-top:8px"><mrow><mtext>recall</mtext><mo>=</mo><mfrac><mi>H</mi><mn>50</mn></mfrac></mrow></math></div></div>
+
+<figure class="wide">
+<figcaption><span class="no-label">Fig. 4</span><span class="fig-title">What a shorter or a longer list gives you</span><span class="how">All values are for medium noise and the times of the fast stretches. For each time and length, I use the best setting that I found for ways 3 and 4.</span></figcaption>
+<div class="panels">
+<div class="panel"><h4>Choose a time</h4><p class="sub">The dots mark lists of 45, 50 and 55 items.</p><div class="controls" id="f4-controls"></div><div class="legend" id="f4-legend"></div><div class="plot"><svg id="f4a" role="img" aria-label="Precision and recall against the length of the list"></svg></div></div>
+<div class="panel"><h4>The shortest time that reaches both targets</h4><p class="sub">Each cell also shows the length of the list. The targets are averages over many runs.</p><div id="f4b" class="smap"></div></div>
+</div>
+<div class="stats" id="f4-stats"></div>
+<details class="data" id="f4-data"></details>
+</figure>
+
+<p>I start from a list with 95% precision and 95% recall, and then I accept more errors of one kind or of both kinds.</p>
+<table class="plain">
+<thead><tr><th>What you accept</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">List</th><th class="num">Time</th><th class="num">Time saved</th></tr></thead>
+<tbody>
+<tr><td>Few errors of both kinds</td><td class="num">95%</td><td class="num">95%</td><td class="num">50</td><td class="num">159 min</td><td class="num"></td></tr>
+<tr><td>More wrong items</td><td class="num">90%</td><td class="num">95%</td><td class="num">53</td><td class="num">131 min</td><td class="num">28 min</td></tr>
+<tr><td>More missing favorites</td><td class="num">95%</td><td class="num">90%</td><td class="num">47</td><td class="num">112 min</td><td class="num">47 min</td></tr>
+<tr class="pick"><td>More of both</td><td class="num">90%</td><td class="num">90%</td><td class="num">50</td><td class="num">96 min</td><td class="num">63 min</td></tr>
+</tbody></table>
+<p>So all three are possible, but they do not save the same time. I think the reason is this. For high precision, you only have to be sure about the items that you return, and you can leave out the doubtful ones. For high recall, you also have to find the favorites that looked worse than they are, and these can be anywhere among many items.</p>
+<p>The other direction is hard. In my simulations I did not reach 98% for both within 7 hours, because the last items are too close to the cutoff.</p>
+<h3>Does the best way to ask change?</h3>
+<p>With medium noise and these targets, it does not. The table shows the shortest time that I found for each way. I tried different list lengths, group sizes and numbers of items after the previews, and I allowed at most 7 hours.</p>
+<table class="plain targets">
+<thead><tr><th>Way to ask</th><th class="num">Precision 95%<span class="br">Recall 95%</span></th><th class="num">Precision 90%<span class="br">Recall 95%</span></th><th class="num">Precision 95%<span class="br">Recall 90%</span></th><th class="num">Precision 90%<span class="br">Recall 90%</span></th></tr></thead>
+<tbody>
+<tr><td>1. Previews only</td><td class="num no">not reached</td><td class="num no">not reached</td><td class="num no">not reached</td><td class="num no">not reached</td></tr>
+<tr><td>2. Knockout, with or without previews</td><td class="num no">not reached</td><td class="num no">not reached</td><td class="num no">not reached</td><td class="num no">not reached</td></tr>
+<tr><td>3. Focus without previews</td><td class="num">167 min</td><td class="num">147 min</td><td class="num">137 min</td><td class="num">121 min</td></tr>
+<tr class="pick"><td>4. Previews, then focus</td><td class="num">159 min</td><td class="num">131 min</td><td class="num">112 min</td><td class="num">96 min</td></tr>
+</tbody></table>
+<p>A knockout puts the items in order, so you can also end its list earlier or later. But this only exchanges one kind of error for the other. If 90% of the list must be correct, the best knockout can return only about 37 items, and they contain two thirds of your favorites. If the list must contain 90% of your favorites, it needs about 70 items, and only 64% of them are correct. A knockout becomes possible if about 75% is enough for both. It then takes about 70 minutes with previews, but way 4 needs at most 60.</p>
+<p>What changes is how you use way 4:</p>
+<ol>
+<li>If the list must have few wrong items, return fewer than 50. Aim the late questions at the last place of the shorter list and not at rank 50. For 45 items, this gives about one percentage point more precision.</li>
+<li>If you must not miss favorites, return more than 50, and aim the late questions at the last place of the longer list. Keep more items after the previews, because an item that you drop there cannot come back.</li>
+<li>If both kinds of errors are fine, use the same method and stop earlier.</li>
+</ol>
+<p>Most of the errors are also small. With medium noise and 90 minutes, nearly all of the 50 items come from the true top 100. So a wrong item is usually one that you like almost as much.</p>
+
+<h2>7. One real run</h2>
+<p>These questions started with a real task. I had 3,943 items and wanted 50 favorites. I looked at one preview of each item and kept 497. Then I picked 1 of 4 in each group, and I marked other items that I also liked, so 255 went on. A knockout put them in order from 1 to 50. At the end, 54 marked items that were not in the top 50 each got a chance against the item at rank 50. After the previews, this took 600 choices.</p>
+<p>With the ideas from this note, I see two things to change. I kept only 13% of the items after one preview. And I used a knockout, which sorted the winners and depended on single answers. The marks corrected a part of that, because 33 of my final 50 items needed a mark at some point.</p>
+<h3>Does the noise model fit this run?</h3>
+<p>I cannot measure my own accuracy, because nobody knows my true top 50. But one number can be compared with the model. Of the 54 challengers, 18 stayed in the final 50. I simulated the same procedure with the three noise levels.</p>
+<figure>
+<figcaption><span class="no-label">Fig. 5</span><span class="fig-title">More challengers stayed than the model expects</span><span class="how">Each line shows 4,000 simulated runs of the same procedure. In the simulation, the marked items are the ones that look best on one more full look.</span></figcaption>
+<div class="legend" id="f5-legend"></div>
+<div class="plot"><svg id="f5" role="img" aria-label="Distributions of the number of challengers that stay in the final 50 for three noise levels, with my run at 18"></svg></div>
+<details class="data" id="f5-data"></details>
+</figure>
+<p>With high noise, 8% of the simulated runs reach 18 or more. With medium noise it is less than 1%, and with low noise it did not happen. So my own noise was perhaps closer to the high level, or the marks carried information that the model does not have. One number cannot decide this. In the archive, only two pairs of items were compared twice, and one of the two answers changed, so this does not help either.</p>
+
+<h2>8. Earlier work</h2>
+<p>Most parts of this problem are known, and I did not invent a new method. I may have missed papers that are closer to this question.</p>
+<div class="papers"><table><colgroup><col class="t"><col><col><col></colgroup><thead><tr><th>Paper</th><th>Setting</th><th>What they find</th><th>What I take from it</th></tr></thead><tbody>
+<tr><td><span class="name"><a href="https://proceedings.mlr.press/v84/heckel18a.html">Approximate Ranking from Pairwise Comparisons</a></span><span class="by">Heckel, Simchowitz, Ramchandran and Wainwright, 2018</span></td><td>Noisy comparisons of two items, where the method chooses the next pair.</td><td>If an approximate ranking is enough, the number of comparisons can fall a lot.</td><td>This is the idea of Section 6 in a general form.</td></tr>
+<tr><td><span class="name"><a href="https://arxiv.org/abs/2601.20989">Top-k on a Budget: Adaptive Ranking with Weak and Strong Oracles</a></span><span class="by">Oettershagen, 2026</span></td><td>A fast and noisy source, and a slow and exact source.</td><td>The number of slow questions depends on how many items are nearly tied at the cutoff. The method uses them only there.</td><td>Previews and full looks have the same roles, but my full looks are noisy too.</td></tr>
+<tr><td><span class="name"><a href="https://dbgroup.cs.tsinghua.edu.cn/ligl/papers/sigmod18-crowdtopk.pdf">A Rating-Ranking Method for Crowdsourced Top-k Computation</a></span><span class="by">Li, Zhang and Li, 2018</span></td><td>Many workers give ratings and small rankings.</td><td>Ratings remove the weak items, and rankings then refine the rest. This works better than earlier methods on real data.</td><td>Way 4 is close to this, but for one person.</td></tr>
+<tr><td><span class="name"><a href="https://proceedings.mlr.press/v119/saha20b.html">From PAC to Instance-Optimal Sample Complexity in the Plackett-Luce Model</a></span><span class="by">Saha and Gopalan, 2020</span></td><td>Each question shows a group, and the goal is to find one good item.</td><td>Fewer questions are necessary if each answer ranks more items of the group.</td><td>It supports several picks per group, although my goal is a set of 50.</td></tr>
+<tr><td><span class="name"><a href="https://par.nsf.gov/servlets/purl/10163500">Asking Easy Questions: A User-Friendly Approach to Active Reward Learning</a></span><span class="by">Bıyık, Palan, Landolfi, Losey and Sadigh, 2019</span></td><td>A robot learns what a person wants from comparisons.</td><td>If the method includes the chance of a wrong answer, it chooses easier questions and learns faster.</td><td>The noise belongs in the model from the start.</td></tr>
+<tr><td><span class="name"><a href="https://proceedings.neurips.cc/paper_files/paper/2024/hash/1e2dd2f1efbc6e65b68f17ce6e158b34-Abstract-Conference.html">Enhancing Preference-based Linear Bandits via Human Response Time</a></span><span class="by">Li, Zhang, Ren, Liang, Li and Shah, 2024</span></td><td>Choices between two options, with the response time.</td><td>A quick answer is a sign of a strong preference, and this information makes learning faster.</td><td>I do not use this signal. It could make each answer more useful.</td></tr>
+<tr><td><span class="name"><a href="https://doi.org/10.1016/j.jocm.2024.100489">Ordering Effects in Discrete Choice Experiments: A Systematic Literature Review Across Domains</a></span><span class="by">Boxebeld, 2024</span></td><td>A review of 85 studies in several fields.</td><td>Most of the studies find that the order of the options or questions changes the answers.</td><td>A tool has to shuffle the items. My model has no such effect.</td></tr>
+</tbody></table></div>
+
+<h2>9. What I take from this</h2>
+<div class="card">
+<p class="big"><b>Look wide, then focus</b><span>and decide early which errors you can accept</span></p>
+<ol class="rules">
+<li>Look at every item once, quickly, and keep many more than 50. In my model, about 800 items are good for 75 minutes, 1,000 for 90 minutes, and 1,300 for two hours.</li>
+<li>Pick the best few in small shuffled groups. Then use the remaining time for the items near the cutoff, and do not sort the winners.</li>
+<li>If a quick look tells you little about an item, skip the previews and plan for at least two hours.</li>
+<li>If a few favorites may be missing, return a shorter list. It is the cheapest way to have few wrong items.</li>
+</ol>
+</div>
+<p>These numbers have some limits:</p>
+<ul>
+<li>The noise levels are assumptions. The order of the methods is more reliable than the exact percentages.</li>
+<li>The errors in the model are independent. If a preview hides something, it hides it every time, and a second preview does not help as much as a new random error suggests.</li>
+<li>The times for groups of 8 and 16 are estimates. I also assume that you judge an item in a large group as well as in a small one.</li>
+<li>Real preferences may not fit on one scale, and they may change while you look at the items.</li>
+<li>The methods are simple versions that I wrote for this note. A better method may find more in the same time.</li>
+</ul>
+</article>
+<footer>
+<p>Methods: the numbers on this page come from simulations and formulas that I wrote for this note, except the times and the counts of the real run. Fig. 2 uses 800 runs per point with new random numbers, after 150 runs per setting chose the number of items to keep. Fig. 3 uses 150 runs per point, Fig. 4 uses 300, and Fig. 5 uses 4,000. The knockouts in Section 6 use 800. The times in the target tables are interpolated between the time budgets that I tested. The averages in Fig. 2 have a standard error of 0.1 to 0.3 percentage points.</p>
+</footer>
+</main>
+<script>
+const DATA = {"scatter":{"low":[{"kind":"preview","par":0,"M":50,"kept":50,"sec":[2380.6,0,0],"q":0,"acc":58.55,"p10":48,"p90":68,"in100":75.09},{"kind":"knock","par":2,"M":5000,"kept":5000,"sec":[0,12796.2,0],"q":5564,"acc":86.61,"p10":82,"p90":92,"in100":99.82},{"kind":"knock","par":4,"M":5000,"kept":5000,"sec":[0,7097.1,0],"q":1999,"acc":87.06,"p10":82,"p90":92,"in100":99.81},{"kind":"knock","par":8,"M":5000,"kept":5000,"sec":[0,143.7,5533.3],"q":961,"acc":87.65,"p10":82,"p90":92,"in100":99.85},{"kind":"knock","par":16,"M":5000,"kept":5000,"sec":[0,159.4,5301.6],"q":532,"acc":88.38,"p10":84,"p90":92,"in100":99.83},{"kind":"preknock","par":400,"M":400,"kept":399,"sec":[2502.9,1240.2,0],"q":378,"acc":87.6,"p10":82,"p90":92,"in100":99.93},{"kind":"preknock","par":600,"M":600,"kept":600,"sec":[2573.0,1518.5,0],"q":444,"acc":87.72,"p10":82,"p90":92,"in100":99.92},{"kind":"preknock","par":1000,"M":1000,"kept":1000,"sec":[2713,2064,0],"q":587,"acc":88.3,"p10":84,"p90":92,"in100":99.91},{"kind":"preknock","par":1600,"M":1600,"kept":1600,"sec":[2923.0,2864.4,0],"q":828,"acc":87.78,"p10":82,"p90":92,"in100":99.93},{"kind":"preknock","par":2500,"M":2500,"kept":2499,"sec":[3237.8,3979.8,0],"q":1128,"acc":87.86,"p10":84,"p90":92,"in100":99.94},{"kind":"two4","par":60,"M":250,"kept":249,"sec":[2450.4,1148.4,0],"q":330,"acc":90.79,"p10":86,"p90":94,"in100":99.99},{"kind":"two4","par":75,"M":400,"kept":399,"sec":[2502.9,1996.0,0],"q":572,"acc":94.43,"p10":92,"p90":98,"in100":100},{"kind":"two4","par":90,"M":400,"kept":399,"sec":[2502.9,2896.0,0],"q":833,"acc":96.42,"p10":94,"p90":98,"in100":100},{"kind":"direct4","par":90,"M":5000,"kept":5000,"sec":[0,5398.3,0],"q":1510,"acc":33.49,"p10":26,"p90":42,"in100":60.17},{"kind":"two4","par":105,"M":400,"kept":399,"sec":[2502.9,3795.9,0],"q":1093,"acc":97.06,"p10":94,"p90":100,"in100":100},{"kind":"direct4","par":105,"M":5000,"kept":5000,"sec":[0,6298.9,0],"q":1765,"acc":57.52,"p10":50,"p90":66,"in100":93.04},{"kind":"two4","par":120,"M":600,"kept":600,"sec":[2573.0,4625.8,0],"q":1331,"acc":97.7,"p10":96,"p90":100,"in100":100},{"kind":"direct4","par":120,"M":5000,"kept":5000,"sec":[0,7199.6,0],"q":2017,"acc":80.76,"p10":74,"p90":86,"in100":99.99},{"kind":"two4","par":150,"M":600,"kept":600,"sec":[2573.0,6425.9,0],"q":1852,"acc":98.07,"p10":96,"p90":100,"in100":100},{"kind":"direct4","par":150,"M":5000,"kept":5000,"sec":[0,8998.9,0],"q":2528,"acc":93.51,"p10":90,"p90":96,"in100":100},{"kind":"two4","par":180,"M":600,"kept":600,"sec":[2573.0,8225.9,0],"q":2373,"acc":98.23,"p10":96,"p90":100,"in100":100},{"kind":"direct4","par":180,"M":5000,"kept":5000,"sec":[0,10799.4,0],"q":3049,"acc":95.17,"p10":92,"p90":98,"in100":100},{"kind":"two4","par":240,"M":600,"kept":600,"sec":[2573.0,11826,0],"q":3416,"acc":98.39,"p10":96,"p90":100,"in100":100},{"kind":"direct4","par":240,"M":5000,"kept":5000,"sec":[0,14398.9,0],"q":4091,"acc":95.88,"p10":92,"p90":98,"in100":100},{"kind":"two4","par":300,"M":600,"kept":600,"sec":[2573.0,15425.8,0],"q":4458,"acc":98.46,"p10":96,"p90":100,"in100":100},{"kind":"direct4","par":300,"M":5000,"kept":5000,"sec":[0,17998.3,0],"q":5133,"acc":96.06,"p10":92,"p90":98,"in100":100},{"kind":"two8","par":60,"M":250,"kept":249,"sec":[2450.4,192.9,955.5],"q":219,"acc":92.45,"p10":88,"p90":96,"in100":100},{"kind":"two8","par":75,"M":400,"kept":399,"sec":[2502.9,311.2,1684.7],"q":374,"acc":95.67,"p10":92,"p90":98,"in100":100},{"kind":"two8","par":90,"M":400,"kept":399,"sec":[2502.9,491.2,2404.8],"q":552,"acc":97.17,"p10":94,"p90":100,"in100":100},{"kind":"direct8","par":90,"M":5000,"kept":5000,"sec":[0,218.5,5179.2],"q":873,"acc":53.22,"p10":44,"p90":62,"in100":89.57},{"kind":"two8","par":105,"M":600,"kept":600,"sec":[2573.0,619.3,3106.5],"q":707,"acc":97.92,"p10":96,"p90":100,"in100":100},{"kind":"direct8","par":105,"M":5000,"kept":5000,"sec":[0,253,6044.7],"q":1018,"acc":79.55,"p10":74,"p90":86,"in100":99.96},{"kind":"two8","par":120,"M":1000,"kept":1000,"sec":[2713,660.6,3825.2],"q":833,"acc":98.1,"p10":96,"p90":100,"in100":100},{"kind":"direct8","par":120,"M":5000,"kept":5000,"sec":[0,296.7,6902.9],"q":1166,"acc":95.32,"p10":92,"p90":98,"in100":100},{"kind":"two8","par":150,"M":1000,"kept":1000,"sec":[2713,1020.5,5265.4],"q":1188,"acc":98.62,"p10":96,"p90":100,"in100":100},{"kind":"direct8","par":150,"M":5000,"kept":5000,"sec":[0,598.6,8400.5],"q":1508,"acc":97.77,"p10":96,"p90":100,"in100":100},{"kind":"two8","par":180,"M":1000,"kept":1000,"sec":[2713,1380.8,6705.1],"q":1543,"acc":98.81,"p10":98,"p90":100,"in100":100},{"kind":"direct8","par":180,"M":5000,"kept":5000,"sec":[0,955.1,9843.2],"q":1862,"acc":98.38,"p10":96,"p90":100,"in100":100},{"kind":"two8","par":240,"M":800,"kept":799,"sec":[2642.8,2181.7,9574.3],"q":2282,"acc":99.1,"p10":98,"p90":100,"in100":100},{"kind":"direct8","par":240,"M":5000,"kept":5000,"sec":[0,1677.3,12721.5],"q":2573,"acc":98.68,"p10":98,"p90":100,"in100":100},{"kind":"two8","par":300,"M":800,"kept":799,"sec":[2642.8,2901.6,12454.4],"q":2992,"acc":99.15,"p10":98,"p90":100,"in100":100},{"kind":"direct8","par":300,"M":5000,"kept":5000,"sec":[0,2392.7,15607],"q":3282,"acc":98.84,"p10":98,"p90":100,"in100":100}],"medium":[{"kind":"preview","par":0,"M":50,"kept":50,"sec":[2380.5,0,0],"q":0,"acc":32.95,"p10":24,"p90":42,"in100":45.91},{"kind":"knock","par":2,"M":5000,"kept":5000,"sec":[0,12785.3,0],"q":5559,"acc":75.18,"p10":68,"p90":82,"in100":95.78},{"kind":"knock","par":4,"M":5000,"kept":5000,"sec":[0,7089.5,0],"q":1997,"acc":76.44,"p10":70,"p90":82,"in100":96.19},{"kind":"knock","par":8,"M":5000,"kept":5000,"sec":[0,147.8,5521.4],"q":961,"acc":77.31,"p10":70,"p90":84,"in100":96.58},{"kind":"knock","par":16,"M":5000,"kept":5000,"sec":[0,166.2,5278.0],"q":532,"acc":78.21,"p10":72,"p90":84,"in100":96.64},{"kind":"preknock","par":400,"M":400,"kept":399,"sec":[2502.8,1238.4,0],"q":378,"acc":71.38,"p10":64,"p90":80,"in100":94.82},{"kind":"preknock","par":600,"M":600,"kept":599,"sec":[2573.0,1516.0,0],"q":444,"acc":74.12,"p10":68,"p90":80,"in100":96.05},{"kind":"preknock","par":1000,"M":1000,"kept":999,"sec":[2712.9,2063.9,0],"q":587,"acc":77.08,"p10":70,"p90":84,"in100":97.16},{"kind":"preknock","par":1600,"M":1600,"kept":1599,"sec":[2922.9,2861.8,0],"q":828,"acc":77.29,"p10":70,"p90":84,"in100":97.47},{"kind":"preknock","par":2500,"M":2500,"kept":2499,"sec":[3237.8,3978.4,0],"q":1128,"acc":77.73,"p10":72,"p90":84,"in100":97.61},{"kind":"two4","par":60,"M":400,"kept":399,"sec":[2502.8,1096.0,0],"q":312,"acc":72.44,"p10":66,"p90":78,"in100":95.0},{"kind":"two4","par":75,"M":600,"kept":599,"sec":[2573.0,1925.9,0],"q":550,"acc":81.56,"p10":76,"p90":86,"in100":99.34},{"kind":"two4","par":90,"M":800,"kept":799,"sec":[2642.9,2756.0,0],"q":787,"acc":86.23,"p10":82,"p90":92,"in100":99.92},{"kind":"direct4","par":90,"M":5000,"kept":5000,"sec":[0,5398.3,0],"q":1510,"acc":32.76,"p10":24,"p90":40,"in100":57.31},{"kind":"two4","par":105,"M":1000,"kept":999,"sec":[2712.9,3586.0,0],"q":1023,"acc":89.06,"p10":84,"p90":94,"in100":99.98},{"kind":"direct4","par":105,"M":5000,"kept":5000,"sec":[0,6298.9,0],"q":1765,"acc":54.91,"p10":48,"p90":64,"in100":86.69},{"kind":"two4","par":120,"M":1000,"kept":999,"sec":[2712.9,4486,0],"q":1284,"acc":90.47,"p10":86,"p90":94,"in100":100.0},{"kind":"direct4","par":120,"M":5000,"kept":5000,"sec":[0,7199.6,0],"q":2017,"acc":75.64,"p10":68,"p90":82,"in100":98.82},{"kind":"two4","par":150,"M":1600,"kept":1599,"sec":[2922.9,6075.9,0],"q":1735,"acc":91.91,"p10":88,"p90":96,"in100":100.0},{"kind":"direct4","par":150,"M":5000,"kept":5000,"sec":[0,8998.9,0],"q":2528,"acc":88.23,"p10":84,"p90":92,"in100":99.99},{"kind":"two4","par":180,"M":1600,"kept":1599,"sec":[2922.9,7876.0,0],"q":2256,"acc":92.56,"p10":88,"p90":96,"in100":100.0},{"kind":"direct4","par":180,"M":5000,"kept":5000,"sec":[0,10799.4,0],"q":3049,"acc":90.46,"p10":86,"p90":94,"in100":99.99},{"kind":"two4","par":240,"M":1600,"kept":1599,"sec":[2922.9,11476,0],"q":3298,"acc":93.08,"p10":88,"p90":96,"in100":100.0},{"kind":"direct4","par":240,"M":5000,"kept":5000,"sec":[0,14398.9,0],"q":4091,"acc":91.45,"p10":86,"p90":96,"in100":100},{"kind":"two4","par":300,"M":1600,"kept":1599,"sec":[2922.9,15075.9,0],"q":4341,"acc":93.27,"p10":90,"p90":98,"in100":100.0},{"kind":"direct4","par":300,"M":5000,"kept":5000,"sec":[0,17998.3,0],"q":5133,"acc":91.72,"p10":88,"p90":96,"in100":100},{"kind":"two8","par":60,"M":400,"kept":399,"sec":[2502.8,131.8,964.1],"q":197,"acc":75.55,"p10":68,"p90":82,"in100":97.44},{"kind":"two8","par":75,"M":800,"kept":799,"sec":[2642.9,201.4,1654.6],"q":329,"acc":84.42,"p10":78,"p90":90,"in100":99.67},{"kind":"two8","par":90,"M":1000,"kept":999,"sec":[2712.9,300.4,2385.6],"q":477,"acc":89.25,"p10":84,"p90":94,"in100":99.97},{"kind":"direct8","par":90,"M":5000,"kept":5000,"sec":[0,218.5,5179.2],"q":873,"acc":51.03,"p10":42,"p90":60,"in100":83.29},{"kind":"two8","par":105,"M":1300,"kept":1299,"sec":[2817.9,391.3,3089.7],"q":619,"acc":91.59,"p10":88,"p90":96,"in100":100.0},{"kind":"direct8","par":105,"M":5000,"kept":5000,"sec":[0,253,6044.7],"q":1018,"acc":75.23,"p10":68,"p90":82,"in100":98.9},{"kind":"two8","par":120,"M":1300,"kept":1299,"sec":[2817.9,571.3,3809.6],"q":797,"acc":93.3,"p10":90,"p90":96,"in100":100},{"kind":"direct8","par":120,"M":5000,"kept":5000,"sec":[0,296.7,6902.9],"q":1166,"acc":89.63,"p10":86,"p90":94,"in100":99.97},{"kind":"two8","par":150,"M":1300,"kept":1299,"sec":[2817.9,931.2,5249.8],"q":1152,"acc":94.42,"p10":92,"p90":98,"in100":100.0},{"kind":"direct8","par":150,"M":5000,"kept":5000,"sec":[0,598.6,8400.5],"q":1508,"acc":94.04,"p10":90,"p90":98,"in100":100},{"kind":"two8","par":180,"M":1600,"kept":1599,"sec":[2922.9,1203.5,6672.5],"q":1471,"acc":95.22,"p10":92,"p90":98,"in100":100},{"kind":"direct8","par":180,"M":5000,"kept":5000,"sec":[0,955.1,9843.2],"q":1862,"acc":95.31,"p10":92,"p90":98,"in100":100},{"kind":"two8","par":240,"M":2500,"kept":2499,"sec":[3237.8,1647.3,9513.7],"q":2072,"acc":96.01,"p10":92,"p90":98,"in100":100},{"kind":"direct8","par":240,"M":5000,"kept":5000,"sec":[0,1677.3,12721.5],"q":2573,"acc":96.03,"p10":94,"p90":98,"in100":100},{"kind":"two8","par":300,"M":2500,"kept":2499,"sec":[3237.8,2367.1,12393.8],"q":2782,"acc":96.26,"p10":92,"p90":98,"in100":100},{"kind":"direct8","par":300,"M":5000,"kept":5000,"sec":[0,2392.7,15607],"q":3282,"acc":96.34,"p10":94,"p90":98,"in100":100}],"high":[{"kind":"preview","par":0,"M":50,"kept":49,"sec":[2380.4,0,0],"q":0,"acc":13.31,"p10":8,"p90":20,"in100":20.05},{"kind":"knock","par":2,"M":5000,"kept":5000,"sec":[0,12771.3,0],"q":5553,"acc":58.16,"p10":50,"p90":66,"in100":80.47},{"kind":"knock","par":4,"M":5000,"kept":5000,"sec":[0,7077.4,0],"q":1994,"acc":58.65,"p10":50,"p90":66,"in100":80.87},{"kind":"knock","par":8,"M":5000,"kept":5000,"sec":[0,154.4,5501.6],"q":961,"acc":60.17,"p10":52,"p90":68,"in100":82.4},{"kind":"knock","par":16,"M":5000,"kept":5000,"sec":[0,175.9,5243.3],"q":532,"acc":61.05,"p10":52,"p90":68,"in100":83.14},{"kind":"preknock","par":400,"M":400,"kept":400,"sec":[2503.0,1236.7,0],"q":378,"acc":41.25,"p10":32,"p90":50,"in100":63.5},{"kind":"preknock","par":600,"M":600,"kept":600,"sec":[2573.0,1512.6,0],"q":444,"acc":46.86,"p10":38,"p90":56,"in100":70.02},{"kind":"preknock","par":1000,"M":1000,"kept":999,"sec":[2712.7,2056.1,0],"q":585,"acc":53.11,"p10":46,"p90":60,"in100":76.91},{"kind":"preknock","par":1600,"M":1600,"kept":1599,"sec":[2922.8,2857.2,0],"q":827,"acc":57.05,"p10":50,"p90":66,"in100":80.41},{"kind":"preknock","par":2500,"M":2500,"kept":2499,"sec":[3237.9,3976.3,0],"q":1128,"acc":59.34,"p10":52,"p90":68,"in100":82.48},{"kind":"two4","par":60,"M":600,"kept":600,"sec":[2573.0,1025.8,0],"q":289,"acc":44.19,"p10":36,"p90":52,"in100":65.32},{"kind":"two4","par":75,"M":800,"kept":799,"sec":[2642.9,1855.9,0],"q":527,"acc":54.79,"p10":48,"p90":62,"in100":80.11},{"kind":"two4","par":90,"M":1000,"kept":999,"sec":[2712.7,2686.2,0],"q":763,"acc":61.13,"p10":52,"p90":70,"in100":88.21},{"kind":"direct4","par":90,"M":5000,"kept":5000,"sec":[0,5398.3,0],"q":1510,"acc":28.71,"p10":22,"p90":36,"in100":48.41},{"kind":"two4","par":105,"M":1600,"kept":1599,"sec":[2922.8,3376.1,0],"q":954,"acc":66.07,"p10":58,"p90":74,"in100":91.01},{"kind":"direct4","par":105,"M":5000,"kept":5000,"sec":[0,6298.9,0],"q":1765,"acc":47.42,"p10":40,"p90":56,"in100":73.62},{"kind":"two4","par":120,"M":1600,"kept":1599,"sec":[2922.8,4276.1,0],"q":1214,"acc":69.98,"p10":62,"p90":78,"in100":95.86},{"kind":"direct4","par":120,"M":5000,"kept":5000,"sec":[0,7199.6,0],"q":2017,"acc":63.39,"p10":56,"p90":70,"in100":89.36},{"kind":"two4","par":150,"M":2500,"kept":2499,"sec":[3237.9,5761.0,0],"q":1630,"acc":74.48,"p10":66,"p90":82,"in100":98.16},{"kind":"direct4","par":150,"M":5000,"kept":5000,"sec":[0,8998.9,0],"q":2528,"acc":75.85,"p10":68,"p90":82,"in100":98.14},{"kind":"two4","par":180,"M":3200,"kept":3199,"sec":[3482.8,7316.0,0],"q":2068,"acc":77.11,"p10":70,"p90":84,"in100":99.01},{"kind":"direct4","par":180,"M":5000,"kept":5000,"sec":[0,10799.4,0],"q":3049,"acc":78.84,"p10":72,"p90":86,"in100":99.42},{"kind":"two4","par":240,"M":3200,"kept":3199,"sec":[3482.8,10916,0],"q":3110,"acc":79.25,"p10":72,"p90":86,"in100":99.75},{"kind":"direct4","par":240,"M":5000,"kept":5000,"sec":[0,14398.9,0],"q":4091,"acc":80.41,"p10":74,"p90":88,"in100":99.76},{"kind":"two4","par":300,"M":3200,"kept":3199,"sec":[3482.8,14516.1,0],"q":4152,"acc":79.79,"p10":72,"p90":86,"in100":99.85},{"kind":"direct4","par":300,"M":5000,"kept":5000,"sec":[0,17998.3,0],"q":5133,"acc":80.92,"p10":74,"p90":88,"in100":99.82},{"kind":"two8","par":60,"M":600,"kept":600,"sec":[2573.0,79.4,946.4],"q":175,"acc":49.22,"p10":40,"p90":56,"in100":72.95},{"kind":"two8","par":75,"M":1000,"kept":999,"sec":[2712.7,120.7,1665.6],"q":300,"acc":60.12,"p10":52,"p90":68,"in100":85.53},{"kind":"two8","par":90,"M":1300,"kept":1300,"sec":[2818.0,211.2,2369.7],"q":441,"acc":67.37,"p10":60,"p90":74,"in100":92.86},{"kind":"direct8","par":90,"M":5000,"kept":5000,"sec":[0,218.5,5179.2],"q":873,"acc":44.47,"p10":36,"p90":52,"in100":70.41},{"kind":"two8","par":105,"M":1600,"kept":1599,"sec":[2922.8,303.1,3073.0],"q":583,"acc":72.42,"p10":66,"p90":78,"in100":96.42},{"kind":"direct8","par":105,"M":5000,"kept":5000,"sec":[0,253,6044.7],"q":1018,"acc":64.74,"p10":56,"p90":72,"in100":90.67},{"kind":"two8","par":120,"M":2000,"kept":1998,"sec":[3062.6,360.8,3775.5],"q":712,"acc":76.27,"p10":70,"p90":84,"in100":98.31},{"kind":"direct8","par":120,"M":5000,"kept":5000,"sec":[0,296.7,6902.9],"q":1166,"acc":77.16,"p10":70,"p90":84,"in100":97.46},{"kind":"two8","par":150,"M":2500,"kept":2499,"sec":[3237.9,567.3,5193.7],"q":1006,"acc":81.06,"p10":74,"p90":88,"in100":99.62},{"kind":"direct8","par":150,"M":5000,"kept":5000,"sec":[0,598.6,8400.5],"q":1508,"acc":84.03,"p10":78,"p90":90,"in100":99.72},{"kind":"two8","par":180,"M":3200,"kept":3199,"sec":[3482.8,686.0,6630.0],"q":1270,"acc":83.81,"p10":78,"p90":90,"in100":99.78},{"kind":"direct8","par":180,"M":5000,"kept":5000,"sec":[0,955.1,9843.2],"q":1862,"acc":86.28,"p10":80,"p90":92,"in100":99.92},{"kind":"two8","par":240,"M":3200,"kept":3199,"sec":[3482.8,1406.7,9509.3],"q":1981,"acc":85.84,"p10":80,"p90":92,"in100":99.93},{"kind":"direct8","par":240,"M":5000,"kept":5000,"sec":[0,1677.3,12721.5],"q":2573,"acc":87.69,"p10":82,"p90":92,"in100":99.95},{"kind":"two8","par":300,"M":3200,"kept":3199,"sec":[3482.8,2126.7,12389.4],"q":2691,"acc":86.45,"p10":80,"p90":92,"in100":99.95},{"kind":"direct8","par":300,"M":5000,"kept":5000,"sec":[0,2392.7,15607],"q":3282,"acc":88.22,"p10":82,"p90":94,"in100":99.97}]},"keep":{"low":[{"B":60,"M":250,"acc":92.52},{"B":60,"M":400,"acc":90.19},{"B":60,"M":600,"acc":85.48},{"B":60,"M":800,"acc":75.73},{"B":60,"M":1000,"acc":32.03},{"B":60,"M":1300,"acc":15.27},{"B":60,"M":1600,"acc":12.97},{"B":60,"M":2000,"acc":9.85},{"B":60,"M":2500,"acc":8.15},{"B":60,"M":3200,"acc":4.91},{"B":75,"M":250,"acc":94.81},{"B":75,"M":400,"acc":95.97},{"B":75,"M":600,"acc":94.56},{"B":75,"M":800,"acc":93.25},{"B":75,"M":1000,"acc":91.41},{"B":75,"M":1300,"acc":82.57},{"B":75,"M":1600,"acc":42.31},{"B":75,"M":2000,"acc":10},{"B":75,"M":2500,"acc":7.36},{"B":75,"M":3200,"acc":6.35},{"B":90,"M":250,"acc":95.36},{"B":90,"M":400,"acc":97.36},{"B":90,"M":600,"acc":97.05},{"B":90,"M":800,"acc":96.61},{"B":90,"M":1000,"acc":96.11},{"B":90,"M":1300,"acc":94.52},{"B":90,"M":1600,"acc":91.31},{"B":90,"M":2000,"acc":71.81},{"B":90,"M":2500,"acc":17.11},{"B":90,"M":3200,"acc":6.28},{"B":105,"M":250,"acc":95.47},{"B":105,"M":400,"acc":97.88},{"B":105,"M":600,"acc":97.96},{"B":105,"M":800,"acc":97.75},{"B":105,"M":1000,"acc":97.59},{"B":105,"M":1300,"acc":97.13},{"B":105,"M":1600,"acc":95.92},{"B":105,"M":2000,"acc":93.55},{"B":105,"M":2500,"acc":77.81},{"B":105,"M":3200,"acc":18.17},{"B":120,"M":250,"acc":95.65},{"B":120,"M":400,"acc":98.13},{"B":120,"M":600,"acc":98.28},{"B":120,"M":800,"acc":98.08},{"B":120,"M":1000,"acc":98.4},{"B":120,"M":1300,"acc":97.87},{"B":120,"M":1600,"acc":97.47},{"B":120,"M":2000,"acc":96.55},{"B":120,"M":2500,"acc":94.4},{"B":120,"M":3200,"acc":68.73},{"B":150,"M":250,"acc":95.75},{"B":150,"M":400,"acc":98.23},{"B":150,"M":600,"acc":98.63},{"B":150,"M":800,"acc":98.68},{"B":150,"M":1000,"acc":98.76},{"B":150,"M":1300,"acc":98.51},{"B":150,"M":1600,"acc":98.37},{"B":150,"M":2000,"acc":98.12},{"B":150,"M":2500,"acc":97.83},{"B":150,"M":3200,"acc":96.55},{"B":180,"M":250,"acc":95.85},{"B":180,"M":400,"acc":98.45},{"B":180,"M":600,"acc":98.81},{"B":180,"M":800,"acc":98.84},{"B":180,"M":1000,"acc":99.0},{"B":180,"M":1300,"acc":98.64},{"B":180,"M":1600,"acc":98.64},{"B":180,"M":2000,"acc":98.39},{"B":180,"M":2500,"acc":98.33},{"B":180,"M":3200,"acc":97.87},{"B":240,"M":250,"acc":95.88},{"B":240,"M":400,"acc":98.56},{"B":240,"M":600,"acc":98.93},{"B":240,"M":800,"acc":99.15},{"B":240,"M":1000,"acc":99.07},{"B":240,"M":1300,"acc":98.95},{"B":240,"M":1600,"acc":98.87},{"B":240,"M":2000,"acc":98.67},{"B":240,"M":2500,"acc":98.76},{"B":240,"M":3200,"acc":98.53},{"B":300,"M":250,"acc":95.91},{"B":300,"M":400,"acc":98.59},{"B":300,"M":600,"acc":99.12},{"B":300,"M":800,"acc":99.35},{"B":300,"M":1000,"acc":99.25},{"B":300,"M":1300,"acc":99.01},{"B":300,"M":1600,"acc":99.0},{"B":300,"M":2000,"acc":98.77},{"B":300,"M":2500,"acc":98.93},{"B":300,"M":3200,"acc":98.69}],"medium":[{"B":60,"M":250,"acc":69.81},{"B":60,"M":400,"acc":75.24},{"B":60,"M":600,"acc":75.23},{"B":60,"M":800,"acc":68.25},{"B":60,"M":1000,"acc":30.39},{"B":60,"M":1300,"acc":14.57},{"B":60,"M":1600,"acc":12.24},{"B":60,"M":2000,"acc":10.19},{"B":60,"M":2500,"acc":7.81},{"B":60,"M":3200,"acc":4.64},{"B":75,"M":250,"acc":70.45},{"B":75,"M":400,"acc":80.15},{"B":75,"M":600,"acc":84.19},{"B":75,"M":800,"acc":84.49},{"B":75,"M":1000,"acc":82.73},{"B":75,"M":1300,"acc":74.77},{"B":75,"M":1600,"acc":40.68},{"B":75,"M":2000,"acc":10.4},{"B":75,"M":2500,"acc":7.88},{"B":75,"M":3200,"acc":6.01},{"B":90,"M":250,"acc":70.49},{"B":90,"M":400,"acc":80.84},{"B":90,"M":600,"acc":86.92},{"B":90,"M":800,"acc":88.8},{"B":90,"M":1000,"acc":88.84},{"B":90,"M":1300,"acc":87.77},{"B":90,"M":1600,"acc":84.27},{"B":90,"M":2000,"acc":65.88},{"B":90,"M":2500,"acc":16.69},{"B":90,"M":3200,"acc":6.25},{"B":105,"M":250,"acc":70.51},{"B":105,"M":400,"acc":81.04},{"B":105,"M":600,"acc":87.67},{"B":105,"M":800,"acc":90.2},{"B":105,"M":1000,"acc":91.25},{"B":105,"M":1300,"acc":92.04},{"B":105,"M":1600,"acc":90.63},{"B":105,"M":2000,"acc":87.51},{"B":105,"M":2500,"acc":71.95},{"B":105,"M":3200,"acc":18.29},{"B":120,"M":250,"acc":70.51},{"B":120,"M":400,"acc":81.09},{"B":120,"M":600,"acc":87.96},{"B":120,"M":800,"acc":90.95},{"B":120,"M":1000,"acc":92.37},{"B":120,"M":1300,"acc":93.43},{"B":120,"M":1600,"acc":92.77},{"B":120,"M":2000,"acc":91.84},{"B":120,"M":2500,"acc":88.64},{"B":120,"M":3200,"acc":64.84},{"B":150,"M":250,"acc":70.51},{"B":150,"M":400,"acc":81.17},{"B":150,"M":600,"acc":88.17},{"B":150,"M":800,"acc":91.52},{"B":150,"M":1000,"acc":93.27},{"B":150,"M":1300,"acc":94.6},{"B":150,"M":1600,"acc":94.56},{"B":150,"M":2000,"acc":94.39},{"B":150,"M":2500,"acc":93.87},{"B":150,"M":3200,"acc":91.69},{"B":180,"M":250,"acc":70.51},{"B":180,"M":400,"acc":81.21},{"B":180,"M":600,"acc":88.28},{"B":180,"M":800,"acc":91.79},{"B":180,"M":1000,"acc":93.71},{"B":180,"M":1300,"acc":94.97},{"B":180,"M":1600,"acc":95.32},{"B":180,"M":2000,"acc":95.09},{"B":180,"M":2500,"acc":95.29},{"B":180,"M":3200,"acc":94.73},{"B":240,"M":250,"acc":70.51},{"B":240,"M":400,"acc":81.24},{"B":240,"M":600,"acc":88.43},{"B":240,"M":800,"acc":92.07},{"B":240,"M":1000,"acc":93.87},{"B":240,"M":1300,"acc":95.28},{"B":240,"M":1600,"acc":95.77},{"B":240,"M":2000,"acc":95.61},{"B":240,"M":2500,"acc":96.03},{"B":240,"M":3200,"acc":95.83},{"B":300,"M":250,"acc":70.51},{"B":300,"M":400,"acc":81.24},{"B":300,"M":600,"acc":88.48},{"B":300,"M":800,"acc":92.16},{"B":300,"M":1000,"acc":94},{"B":300,"M":1300,"acc":95.55},{"B":300,"M":1600,"acc":96},{"B":300,"M":2000,"acc":95.79},{"B":300,"M":2500,"acc":96.28},{"B":300,"M":3200,"acc":96.16}],"high":[{"B":60,"M":250,"acc":35.79},{"B":60,"M":400,"acc":44.51},{"B":60,"M":600,"acc":48.27},{"B":60,"M":800,"acc":46.25},{"B":60,"M":1000,"acc":21.68},{"B":60,"M":1300,"acc":11.92},{"B":60,"M":1600,"acc":10.51},{"B":60,"M":2000,"acc":8.76},{"B":60,"M":2500,"acc":7.13},{"B":60,"M":3200,"acc":4.47},{"B":75,"M":250,"acc":35.89},{"B":75,"M":400,"acc":46.67},{"B":75,"M":600,"acc":53.81},{"B":75,"M":800,"acc":58.77},{"B":75,"M":1000,"acc":59.35},{"B":75,"M":1300,"acc":55.53},{"B":75,"M":1600,"acc":32.13},{"B":75,"M":2000,"acc":8.15},{"B":75,"M":2500,"acc":7.87},{"B":75,"M":3200,"acc":5.83},{"B":90,"M":250,"acc":35.92},{"B":90,"M":400,"acc":47.05},{"B":90,"M":600,"acc":55.29},{"B":90,"M":800,"acc":61.95},{"B":90,"M":1000,"acc":65.16},{"B":90,"M":1300,"acc":66.88},{"B":90,"M":1600,"acc":65.93},{"B":90,"M":2000,"acc":50.87},{"B":90,"M":2500,"acc":15.52},{"B":90,"M":3200,"acc":6.2},{"B":105,"M":250,"acc":35.92},{"B":105,"M":400,"acc":47.12},{"B":105,"M":600,"acc":55.65},{"B":105,"M":800,"acc":62.95},{"B":105,"M":1000,"acc":67.04},{"B":105,"M":1300,"acc":70.75},{"B":105,"M":1600,"acc":72.71},{"B":105,"M":2000,"acc":70.2},{"B":105,"M":2500,"acc":57.93},{"B":105,"M":3200,"acc":16.13},{"B":120,"M":250,"acc":35.92},{"B":120,"M":400,"acc":47.12},{"B":120,"M":600,"acc":55.89},{"B":120,"M":800,"acc":63.32},{"B":120,"M":1000,"acc":67.95},{"B":120,"M":1300,"acc":72.28},{"B":120,"M":1600,"acc":75.4},{"B":120,"M":2000,"acc":75.93},{"B":120,"M":2500,"acc":73.73},{"B":120,"M":3200,"acc":53.43},{"B":150,"M":250,"acc":35.93},{"B":150,"M":400,"acc":47.13},{"B":150,"M":600,"acc":56.21},{"B":150,"M":800,"acc":63.68},{"B":150,"M":1000,"acc":68.41},{"B":150,"M":1300,"acc":73.49},{"B":150,"M":1600,"acc":77.33},{"B":150,"M":2000,"acc":79.25},{"B":150,"M":2500,"acc":80.59},{"B":150,"M":3200,"acc":79.39},{"B":180,"M":250,"acc":35.93},{"B":180,"M":400,"acc":47.13},{"B":180,"M":600,"acc":56.25},{"B":180,"M":800,"acc":63.81},{"B":180,"M":1000,"acc":68.69},{"B":180,"M":1300,"acc":73.91},{"B":180,"M":1600,"acc":78.04},{"B":180,"M":2000,"acc":80.31},{"B":180,"M":2500,"acc":82.63},{"B":180,"M":3200,"acc":83.95},{"B":240,"M":250,"acc":35.93},{"B":240,"M":400,"acc":47.15},{"B":240,"M":600,"acc":56.33},{"B":240,"M":800,"acc":63.92},{"B":240,"M":1000,"acc":68.92},{"B":240,"M":1300,"acc":74.13},{"B":240,"M":1600,"acc":78.72},{"B":240,"M":2000,"acc":80.99},{"B":240,"M":2500,"acc":83.92},{"B":240,"M":3200,"acc":86.16},{"B":300,"M":250,"acc":35.93},{"B":300,"M":400,"acc":47.15},{"B":300,"M":600,"acc":56.35},{"B":300,"M":800,"acc":63.95},{"B":300,"M":1000,"acc":68.97},{"B":300,"M":1300,"acc":74.25},{"B":300,"M":1600,"acc":78.95},{"B":300,"M":2000,"acc":81.16},{"B":300,"M":2500,"acc":84.41},{"B":300,"M":3200,"acc":86.76}]},"goals":{"targets":[85,90,95,98],"cell":{"85-85":{"t":75.9,"M":800,"L":50,"F":50},"85-90":{"t":89.2,"M":1000,"L":53,"F":52},"85-95":{"t":117.2,"M":1600,"L":55,"F":55},"85-98":{"t":300.0,"M":5000,"L":56,"F":57},"90-85":{"t":83.0,"M":800,"L":47,"F":47},"90-90":{"t":96.4,"M":1000,"L":50,"F":50},"90-95":{"t":130.5,"M":1600,"L":53,"F":53},"90-98":null,"95-85":{"t":91.3,"M":800,"L":45,"F":45},"95-90":{"t":112.3,"M":1300,"L":47,"F":47},"95-95":{"t":159.3,"M":1600,"L":50,"F":50},"95-98":null,"98-85":{"t":112.8,"M":1300,"L":44,"F":45},"98-90":{"t":135.8,"M":1300,"L":46,"F":47},"98-95":null,"98-98":null},"lists":{"45":{"90":{"precision":{"t":74.8,"M":800,"L":45,"F":45},"recall":null},"95":{"precision":{"t":91.3,"M":800,"L":45,"F":45},"recall":null},"98":{"precision":{"t":118.5,"M":1300,"L":45,"F":45},"recall":null}},"50":{"90":{"precision":{"t":96.4,"M":1000,"L":50,"F":50},"recall":{"t":96.4,"M":1000,"L":50,"F":50}},"95":{"precision":{"t":159.3,"M":1600,"L":50,"F":50},"recall":{"t":159.3,"M":1600,"L":50,"F":50}},"98":{"precision":null,"recall":null}},"55":{"90":{"precision":null,"recall":{"t":86.2,"M":1000,"L":55,"F":55}},"95":{"precision":null,"recall":{"t":117.2,"M":1600,"L":55,"F":55}},"98":{"precision":null,"recall":{"t":332.7,"M":5000,"L":55,"F":57}}}},"curve":[{"B":60,"H":[0.997,1.973,2.95,3.927,4.897,5.87,6.833,7.8,8.78,9.747,10.723,11.71,12.683,13.65,14.587,15.567,16.49,17.397,18.317,19.23,20.14,21.013,21.873,22.713,23.567,24.403,25.233,26.083,26.903,27.703,28.5,29.227,29.927,30.62,31.31,31.94,32.577,33.227,33.823,34.353,34.86,35.323,35.763,36.13,36.51,36.737,36.97,37.223,37.463,37.727,37.983,38.197,38.38,38.537,38.837,39.06,39.227,39.403,39.57,39.71,39.817,39.933,40.02,40.137,40.267,40.353,40.457,40.563,40.683,40.793,40.913,40.997,41.087,41.17,41.243,41.307,41.39,41.477,41.53,41.577,41.633,41.687,41.743,41.827,41.87,41.95,42.013,42.053,42.11,42.14,42.193,42.237,42.283,42.327,42.363,42.4,42.443,42.477,42.513,42.547],"way":{"45":[45,400],"50":[50,600],"55":[55,600]}},{"B":75,"H":[1,1.99,2.987,3.983,4.977,5.967,6.963,7.96,8.953,9.95,10.94,11.933,12.93,13.913,14.89,15.867,16.837,17.813,18.787,19.757,20.72,21.683,22.637,23.58,24.533,25.473,26.39,27.337,28.257,29.173,30.057,30.99,31.883,32.793,33.613,34.507,35.273,36.053,36.803,37.54,38.207,38.897,39.51,40.06,40.607,40.937,41.373,41.793,42.053,42.38,42.613,42.823,43.087,43.29,43.417,43.563,43.67,43.777,43.883,43.97,44.033,44.093,44.167,44.213,44.267,44.31,44.383,44.43,44.463,44.5,44.537,44.593,44.643,44.657,44.693,44.727,44.763,44.793,44.83,44.867,44.89,44.907,44.927,44.947,44.973,44.997,45.02,45.05,45.087,45.1,45.123,45.15,45.163,45.187,45.203,45.237,45.267,45.293,45.33,45.353],"way":{"45":[45,800],"50":[50,800],"55":[53,800]}},{"B":90,"H":[1,2,3,3.997,4.997,5.993,6.993,7.987,8.987,9.983,10.983,11.977,12.977,13.973,14.967,15.96,16.953,17.947,18.933,19.923,20.92,21.907,22.883,23.867,24.853,25.813,26.793,27.753,28.7,29.673,30.62,31.583,32.553,33.507,34.427,35.34,36.2,37.097,37.977,38.89,39.74,40.547,41.34,42.057,42.683,43.02,43.473,43.907,44.193,44.57,44.753,45.047,45.207,45.487,45.73,45.84,45.907,45.96,45.987,46.037,46.083,46.127,46.14,46.167,46.2,46.223,46.247,46.267,46.297,46.327,46.36,46.38,46.413,46.443,46.473,46.5,46.53,46.553,46.583,46.617,46.653,46.67,46.69,46.7,46.743,46.757,46.793,46.81,46.833,46.85,46.867,46.883,46.903,46.92,46.943,46.963,46.983,46.99,47.027,47.053],"way":{"45":[45,800],"50":[50,1000],"55":[55,1000]}},{"B":105,"H":[1,2,3,4,4.997,5.997,6.997,7.997,8.993,9.993,10.993,11.99,12.99,13.983,14.977,15.973,16.97,17.963,18.96,19.957,20.957,21.957,22.95,23.943,24.93,25.917,26.887,27.87,28.86,29.827,30.803,31.773,32.743,33.713,34.67,35.63,36.583,37.523,38.463,39.4,40.317,41.197,42.04,42.863,43.61,44.113,44.653,45.113,45.497,45.893,46.167,46.47,46.623,46.77,46.983,47.053,47.103,47.147,47.183,47.22,47.247,47.257,47.297,47.32,47.337,47.363,47.39,47.397,47.423,47.43,47.437,47.453,47.46,47.47,47.487,47.51,47.52,47.54,47.563,47.587,47.593,47.603,47.61,47.62,47.62,47.63,47.65,47.677,47.683,47.703,47.727,47.747,47.763,47.777,47.79,47.813,47.827,47.83,47.837,47.853],"way":{"45":[45,1300],"50":[50,1300],"55":[55,1300]}},{"B":120,"H":[1,2,3,4,5,6,7,8,9,10,10.993,11.993,12.993,13.987,14.983,15.983,16.98,17.98,18.97,19.97,20.97,21.96,22.957,23.95,24.94,25.933,26.923,27.913,28.9,29.887,30.87,31.857,32.827,33.807,34.773,35.75,36.723,37.71,38.677,39.647,40.61,41.523,42.45,43.36,44.153,44.79,45.363,45.84,46.267,46.63,46.937,47.197,47.403,47.513,47.693,47.773,47.82,47.867,47.877,47.903,47.917,47.93,47.94,47.95,47.963,47.987,47.99,48.007,48.027,48.04,48.05,48.06,48.063,48.063,48.07,48.077,48.093,48.103,48.113,48.127,48.133,48.137,48.15,48.157,48.16,48.17,48.177,48.193,48.2,48.217,48.223,48.23,48.237,48.243,48.25,48.257,48.263,48.267,48.273,48.28],"way":{"45":[45,1300],"50":[50,1300],"55":[55,1600]}},{"B":135,"H":[1,2,3,4,5,6,7,8,9,10,10.997,11.997,12.997,13.99,14.99,15.987,16.983,17.983,18.98,19.98,20.977,21.973,22.973,23.963,24.96,25.95,26.947,27.933,28.933,29.93,30.91,31.897,32.887,33.863,34.847,35.83,36.817,37.8,38.777,39.753,40.73,41.69,42.657,43.577,44.413,45.07,45.767,46.307,46.673,47.053,47.333,47.64,47.827,47.96,48.087,48.107,48.137,48.163,48.167,48.177,48.183,48.197,48.2,48.213,48.22,48.22,48.227,48.23,48.233,48.25,48.257,48.267,48.273,48.273,48.283,48.287,48.303,48.327,48.33,48.33,48.337,48.347,48.35,48.353,48.357,48.36,48.36,48.367,48.377,48.387,48.387,48.39,48.393,48.403,48.403,48.413,48.417,48.423,48.427,48.44],"way":{"45":[45,1300],"50":[50,1600],"55":[55,1600]}},{"B":150,"H":[1,2,3,4,5,6,7,8,9,10,11,11.997,12.997,13.993,14.993,15.993,16.993,17.99,18.99,19.99,20.983,21.98,22.98,23.98,24.98,25.97,26.963,27.953,28.953,29.94,30.933,31.92,32.913,33.897,34.89,35.88,36.87,37.853,38.83,39.823,40.79,41.773,42.747,43.69,44.533,45.313,46.053,46.53,47.017,47.4,47.64,47.907,48.053,48.207,48.277,48.3,48.31,48.323,48.327,48.327,48.33,48.33,48.337,48.337,48.34,48.343,48.343,48.35,48.357,48.363,48.363,48.373,48.38,48.39,48.393,48.393,48.403,48.417,48.42,48.42,48.423,48.427,48.443,48.443,48.447,48.453,48.46,48.47,48.473,48.49,48.493,48.5,48.5,48.507,48.52,48.527,48.537,48.55,48.557,48.563],"way":{"45":[45,1600],"50":[50,1600],"55":[55,1600]}},{"B":180,"H":[1,2,3,4,5,6,7,8,9,10,11,12,12.997,13.997,14.997,15.997,16.997,17.993,18.99,19.99,20.987,21.987,22.983,23.977,24.977,25.97,26.967,27.963,28.957,29.957,30.95,31.943,32.937,33.933,34.923,35.917,36.91,37.897,38.887,39.887,40.877,41.863,42.833,43.79,44.697,45.543,46.307,46.917,47.367,47.723,47.95,48.18,48.4,48.523,48.57,48.573,48.573,48.577,48.58,48.583,48.583,48.583,48.587,48.593,48.6,48.603,48.607,48.607,48.61,48.613,48.617,48.617,48.617,48.62,48.63,48.63,48.637,48.64,48.647,48.657,48.667,48.673,48.677,48.683,48.69,48.693,48.697,48.703,48.713,48.717,48.717,48.72,48.73,48.73,48.74,48.75,48.75,48.76,48.767,48.767],"way":{"45":[45,1600],"50":[50,1600],"55":[55,5000]}},{"B":210,"H":[1,2,3,4,5,6,7,8,9,10,11,11.997,12.997,13.997,14.997,15.997,16.997,17.997,18.997,19.997,20.993,21.99,22.99,23.987,24.987,25.98,26.977,27.977,28.977,29.97,30.967,31.967,32.96,33.96,34.957,35.957,36.957,37.95,38.937,39.937,40.937,41.913,42.897,43.873,44.793,45.577,46.27,47.05,47.593,47.937,48.05,48.38,48.567,48.657,48.687,48.697,48.697,48.697,48.697,48.697,48.697,48.697,48.697,48.697,48.697,48.697,48.703,48.707,48.707,48.707,48.71,48.713,48.713,48.717,48.72,48.72,48.723,48.733,48.733,48.74,48.75,48.75,48.757,48.763,48.77,48.77,48.777,48.777,48.787,48.793,48.797,48.803,48.807,48.81,48.817,48.82,48.83,48.837,48.85,48.867],"way":{"45":[45,2500],"50":[50,5000],"55":[55,5000]}},{"B":240,"H":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,17.997,18.997,19.997,20.99,21.99,22.99,23.99,24.99,25.99,26.987,27.987,28.98,29.98,30.98,31.977,32.977,33.977,34.977,35.977,36.977,37.97,38.967,39.967,40.963,41.95,42.943,43.93,44.88,45.68,46.53,47.217,47.743,48.07,48.317,48.53,48.703,48.86,48.943,48.957,48.96,48.96,48.96,48.96,48.96,48.96,48.96,48.96,48.96,48.96,48.96,48.96,48.96,48.96,48.96,48.967,48.967,48.97,48.97,48.97,48.97,48.97,48.97,48.977,48.98,48.98,48.983,48.983,48.987,48.99,48.993,48.997,49,49,49.003,49.003,49.01,49.01,49.01,49.02,49.02,49.023,49.023,49.023],"way":{"45":[45,2500],"50":[50,5000],"55":[57,5000]}},{"B":300,"H":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,15.997,16.997,17.997,18.997,19.997,20.993,21.993,22.993,23.99,24.99,25.99,26.987,27.987,28.983,29.983,30.983,31.98,32.98,33.98,34.98,35.98,36.977,37.973,38.973,39.973,40.97,41.963,42.957,43.937,44.92,45.763,46.623,47.333,47.887,48.197,48.41,48.677,48.803,48.913,48.99,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49.003,49.007,49.007,49.007,49.007,49.01,49.01,49.01,49.01,49.01,49.017,49.02,49.02,49.02,49.02,49.027,49.03,49.033,49.037,49.037,49.04,49.04,49.04,49.043,49.043,49.05,49.05],"way":{"45":[45,2500],"50":[50,5000],"55":[57,5000]}},{"B":420,"H":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,15.997,16.997,17.997,18.997,19.997,20.993,21.993,22.99,23.99,24.99,25.99,26.987,27.987,28.987,29.987,30.987,31.983,32.983,33.983,34.983,35.98,36.977,37.977,38.977,39.977,40.973,41.973,42.967,43.957,44.917,45.81,46.727,47.48,47.993,48.353,48.543,48.76,48.897,48.99,49.027,49.03,49.03,49.03,49.03,49.03,49.03,49.03,49.03,49.03,49.03,49.03,49.03,49.03,49.03,49.03,49.03,49.03,49.033,49.033,49.033,49.037,49.037,49.037,49.04,49.04,49.04,49.04,49.04,49.04,49.043,49.043,49.043,49.043,49.053,49.053,49.053,49.063,49.063,49.063,49.067,49.073,49.073,49.073,49.077,49.077],"way":{"45":[45,2500],"50":[52,5000],"55":[57,5000]}}],"trials":300,"maxB":420},"ways":{"knock":{"95-95":null,"90-95":null,"95-90":null,"90-90":null,"75-75":{"t":69.6,"M":600,"D":16,"L":49}},"direct":{"95-95":{"t":166.9,"M":5000,"L":50,"F":50},"90-95":{"t":147.0,"M":5000,"L":53,"F":55},"95-90":{"t":137.3,"M":5000,"L":48,"F":50},"90-90":{"t":120.8,"M":5000,"L":50,"F":50},"75-75":{"t":104.4,"M":5000,"L":50,"F":50}},"two":{"95-95":{"t":159.3,"M":1600,"L":50,"F":50},"90-95":{"t":130.5,"M":1600,"L":53,"F":53},"95-90":{"t":112.3,"M":1300,"L":47,"F":47},"90-90":{"t":96.4,"M":1000,"L":50,"F":50},"75-75":{"t":60,"M":600,"L":50,"F":45}},"knockP90":{"L":37,"recall":66.7},"knockR90":{"L":70,"precision":64.4},"knockEqual":79.7},"trial":{"challengers":54,"stayed":18,"won_first":27,"rows":[{"flags":"best","noise":"low","runs":4000,"mean":6.271,"ge18":0.0,"gate":10.82475,"hits":44.11725,"hist":[37,83,149,261,410,557,652,604,523,334,216,109,48,12,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"flags":"best","noise":"medium","runs":4000,"mean":9.65625,"ge18":0.0055,"gate":14.7075,"hits":37.78725,"hist":[9,21,28,55,83,153,221,328,418,554,558,528,389,283,173,88,60,29,16,5,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"flags":"best","noise":"high","runs":4000,"mean":13.14175,"ge18":0.08075,"gate":18.585,"hits":24.53625,"hist":[6,3,9,14,20,28,55,55,122,181,258,365,464,518,527,452,363,237,172,85,39,20,2,4,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"flags":"random","noise":"low","runs":4000,"mean":2.15425,"ge18":0.0,"gate":3.47875,"hits":42.14025,"hist":[470,930,1067,863,453,162,45,8,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"flags":"random","noise":"medium","runs":4000,"mean":3.6535,"ge18":0.0,"gate":5.791,"hits":35.6765,"hist":[163,359,618,781,793,631,360,206,61,21,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"flags":"random","noise":"high","runs":4000,"mean":6.0155,"ge18":0.0,"gate":9.29375,"hits":22.5295,"hist":[42,93,138,296,478,630,656,618,440,309,178,81,27,11,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}]},"speed":{"fast":[1,1,1],"all":[1.27,1.51,1.51],"big":[1,1,1.35]}};
+(function(){
+"use strict";
+
+const NS = "http://www.w3.org/2000/svg";
+const C = {
+  text: "#18181b", muted: "#52525b", subtle: "#71717a", border: "#e4e4e7", grid: "#eeede9",
+  blue: "#3f78b5", blueSoft: "#dfe9f4", teal: "#2f9b7d", tealSoft: "#cfe8df",
+  orange: "#d4723c", orangeSoft: "#f8e6db", neutral: "#ecebe5", slate: "#8a8980", ref: "#52525b"
+};
+
+const $ = id => document.getElementById(id);
+const el = (tag, attrs, text) => {
+  const n = document.createElementNS(NS, tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+const htmlEl = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+const fmt1 = x => x.toFixed(1);
+const num = x => x.toLocaleString("en-US");
+const names = { low: "low", medium: "medium", high: "high" };
+const noiseOptions = [{ label: "Low", value: "low" }, { label: "Medium", value: "medium" }, { label: "High", value: "high" }];
+
+function makeSeg(label, options, value, onChange) {
+  const wrap = htmlEl("div", "ctl");
+  wrap.appendChild(htmlEl("span", "", label));
+  const seg = htmlEl("div", "seg");
+  const btns = [];
+  options.forEach(opt => {
+    const b = htmlEl("button", "", opt.label);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(opt.value === value));
+    b.addEventListener("click", () => {
+      btns.forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      onChange(opt.value);
+    });
+    btns.push(b);
+    seg.appendChild(b);
+  });
+  wrap.appendChild(seg);
+  return { el: wrap, set: v => btns.forEach((b, i) => b.setAttribute("aria-pressed", String(options[i].value === v))) };
+}
+
+function makeLegend(target, items) {
+  const host = $(target);
+  host.innerHTML = "";
+  items.forEach(it => {
+    const sp = htmlEl("span");
+    const sw = htmlEl("i", it.kind || "");
+    if (it.kind === "dash") sw.style.borderTopColor = it.color;
+    else sw.style.background = it.color;
+    sp.appendChild(sw);
+    sp.appendChild(document.createTextNode(it.label));
+    host.appendChild(sp);
+  });
+}
+
+function makeDataTable(target, summaryText, headers, rows) {
+  const d = $(target);
+  d.innerHTML = "";
+  d.appendChild(htmlEl("summary", "", summaryText));
+  const sc = htmlEl("div", "scroll");
+  const t = htmlEl("table");
+  const thead = htmlEl("thead");
+  const hr = htmlEl("tr");
+  headers.forEach(h => hr.appendChild(htmlEl("th", "", h)));
+  thead.appendChild(hr);
+  t.appendChild(thead);
+  const tb = htmlEl("tbody");
+  rows.forEach(r => {
+    const tr = htmlEl("tr");
+    r.forEach(cell => tr.appendChild(htmlEl("td", "", cell)));
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  sc.appendChild(t);
+  d.appendChild(sc);
+}
+
+// Shared tooltip
+const tip = htmlEl("div");
+tip.id = "tip";
+document.body.appendChild(tip);
+function showTip(ev, title, lines) {
+  tip.innerHTML = "";
+  tip.appendChild(htmlEl("strong", "", title));
+  lines.forEach(ln => {
+    const row = htmlEl("div");
+    if (ln.color) {
+      const i = htmlEl("i");
+      i.style.background = ln.color;
+      row.appendChild(i);
+    }
+    row.appendChild(htmlEl("span", "", ln.label + " "));
+    row.appendChild(htmlEl("b", "", ln.value));
+    tip.appendChild(row);
+  });
+  tip.style.display = "block";
+  const pad = 14;
+  let x = ev.clientX + pad, y = ev.clientY - 12;
+  const r = tip.getBoundingClientRect();
+  if (x + r.width > window.innerWidth - 10) x = ev.clientX - r.width - pad;
+  if (y + r.height > window.innerHeight - 10) y = window.innerHeight - r.height - 10;
+  if (y < 8) y = 8;
+  tip.style.left = x + "px";
+  tip.style.top = y + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+
+// Plot frame: grid, ticks and titles. Returns the two scales.
+function frame(svg, o) {
+  svg.setAttribute("viewBox", `0 0 ${o.W} ${o.H}`);
+  svg.innerHTML = "";
+  const { l, r, t, b } = o.m, pw = o.W - l - r, ph = o.H - t - b;
+  const f = o.log ? Math.log : v => v;
+  const x = v => l + (f(v) - f(o.x[0])) / (f(o.x[1]) - f(o.x[0])) * pw;
+  const y = v => t + ph - (v - o.y[0]) / (o.y[1] - o.y[0]) * ph;
+  o.yt.forEach(v => {
+    svg.appendChild(el("line", { x1: l, x2: o.W - r, y1: y(v), y2: y(v), stroke: C.grid }));
+    svg.appendChild(el("text", { x: l - 7, y: y(v) + 4, "text-anchor": "end" }, v + (o.unit === undefined ? "%" : o.unit)));
+  });
+  o.xt.forEach(v => svg.appendChild(el("text", { x: x(v), y: o.H - b + 18, "text-anchor": "middle" }, num(v))));
+  svg.appendChild(el("text", { x: l + pw / 2, y: o.H - 5, "text-anchor": "middle" }, o.xl));
+  if (o.yl) svg.appendChild(el("text", { x: 2, y: 12 }, o.yl));
+  return { x, y, l, t, pw, ph, bottom: t + ph, right: o.W - r };
+}
+const path = pts => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("");
+const line = (svg, pts, color, extra) => svg.appendChild(el("path", Object.assign({ d: path(pts), fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, extra)));
+const dot = (svg, x, y, color, extra) => svg.appendChild(el("circle", Object.assign({ cx: x, cy: y, r: 4.5, fill: color, stroke: "#fff", "stroke-width": 2 }, extra)));
+const label = (svg, x, y, text, anchor, cls) => svg.appendChild(el("text", { x, y, "text-anchor": anchor || "start", class: "halo " + (cls || "c-text") }, text));
+const hover = (node, title, lines) => {
+  node.addEventListener("mousemove", ev => showTip(ev, title, lines));
+  node.addEventListener("mouseleave", hideTip);
+};
+
+// Normal distribution, for the chance of a wrong answer.
+function Phi(x) {                                   // Abramowitz and Stegun 26.2.17, error below 1e-7
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const d = Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+  const p = d * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return x > 0 ? 1 - p : p;
+}
+function inv(p) { let a = -9, b = 9; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (Phi(m) < p) a = m; else b = m; } return (a + b) / 2; }
+const score = rank => inv(1 - (rank - 0.5) / 5000);
+const wrong = (rank, sigma) => Phi(-(score(50) - score(rank)) / (sigma * Math.SQRT2));
+const SIGMA = { look: { low: 0.125, medium: 0.25, high: 0.5 }, preview: { low: 0.425, medium: 0.85, high: 1.7 } };
+const LEVEL = { low: "#9dbcdc", medium: "#3f78b5", high: "#1f4570" };
+const pct = v => v < 0.0005 ? "less than 0.1%" : (v * 100).toFixed(v < 0.01 ? 1 : 0) + "%";
+
+// ---------- Fig. 1: the chance of a wrong answer ----------
+function fig1() {
+  let kind = "look";
+  $("f1-controls").appendChild(makeSeg("Answer based on", [{ label: "A full look", value: "look" }, { label: "A quick preview", value: "preview" }], kind, v => { kind = v; draw(); }).el);
+  makeLegend("f1-legend", ["low", "medium", "high"].map(k => ({ label: "Noise: " + k, color: LEVEL[k], kind: "line" })));
+  const ranks = []; for (let i = 0; i <= 90; i++) ranks.push(51 * Math.pow(2500 / 51, i / 90));
+  function draw() {
+    const s = SIGMA[kind], svg = $("f1"), p = frame(svg, { W: 700, H: 270, m: { l: 44, r: 18, t: 24, b: 42 }, x: [51, 2500], y: [0, 50], log: true, yt: [0, 10, 20, 30, 40, 50], xt: [51, 100, 200, 500, 1000, 2500], xl: "True rank of the other item (rank 50 is always in the pair)", yl: "Chance of a wrong answer" });
+    ["low", "medium", "high"].forEach(k => line(svg, ranks.map(r => [p.x(r), p.y(100 * wrong(r, s[k]))]), LEVEL[k]));
+    const guide = svg.appendChild(el("line", { y1: p.t, y2: p.bottom, stroke: C.subtle, "stroke-width": 1, visibility: "hidden" }));
+    const hit = svg.appendChild(el("rect", { x: p.l, y: p.t, width: p.pw, height: p.ph, fill: "transparent", style: "cursor:crosshair" }));
+    hit.addEventListener("mousemove", ev => {
+      const b = svg.getBoundingClientRect(), q = ((ev.clientX - b.left) / b.width * 700 - p.l) / p.pw;
+      const r = Math.max(51, Math.min(2500, Math.round(51 * Math.pow(2500 / 51, q))));
+      guide.setAttribute("x1", p.x(r)); guide.setAttribute("x2", p.x(r)); guide.setAttribute("visibility", "visible");
+      showTip(ev, "Rank 50 against rank " + num(r), ["low", "medium", "high"].map(k => ({ label: "Noise " + k + ":", value: pct(wrong(r, s[k])), color: LEVEL[k] })));
+    });
+    hit.addEventListener("mouseleave", () => { guide.setAttribute("visibility", "hidden"); hideTip(); });
+    $("f1-answer").innerHTML = "With medium noise, the worse item wins in <b>" + pct(wrong(100, s.medium)) + "</b> of the pairs of rank 50 and rank 100, and in <b>" + pct(wrong(500, s.medium)) + "</b> of the pairs of rank 50 and rank 500.";
+    makeDataTable("f1-data", "Show the numbers", ["Rank 50 against", "Low noise", "Medium noise", "High noise"], [51, 75, 100, 200, 500, 1000, 2500].map(r => ["rank " + num(r)].concat(["low", "medium", "high"].map(k => pct(wrong(r, s[k]))))));
+  }
+  draw();
+}
+
+// ---------- Fig. 2: time against accuracy ----------
+const SPEED = DATA.speed;
+const minutes = (r, s) => r.sec.reduce((a, v, i) => a + v * SPEED[s][i], 0) / 60;
+const KIND = {
+  two8: { label: "Previews, then focus", color: C.teal, kind: "line" },
+  two4: { label: "The same with groups of 4", color: C.teal, kind: "dash", dash: "5 4" },
+  direct8: { label: "Focus without previews", color: C.blue, kind: "line" },
+  knock: { label: "Knockout of all items", color: C.orange, kind: "dia" },
+  preknock: { label: "Previews, then knockout", color: C.orange, kind: "diah" },
+  preview: { label: "Previews only", color: C.ref, kind: "sq" }
+};
+const methodName = r => ({
+  two8: "Previews, then focus", two4: "Previews, then focus in groups of 4", direct8: "Focus without previews",
+  knock: "Knockout, 1 of " + r.par, preknock: "Previews, then knockout, 1 of 4", preview: "Previews only"
+})[r.kind];
+function fig2() {
+  let noise = "medium", speed = "fast";
+  const c = $("f2-controls");
+  c.appendChild(makeSeg("Noise", noiseOptions, noise, v => { noise = v; draw(); }).el);
+  c.appendChild(makeSeg("Speed", [{ label: "Fast stretches", value: "fast" }, { label: "All stretches", value: "all" }, { label: "Groups of 8 slower", value: "big" }], speed, v => { speed = v; draw(); }).el);
+  makeLegend("f2-legend", Object.values(KIND));
+  function draw() {
+    const rows = DATA.scatter[noise].filter(r => KIND[r.kind] && r.par <= (r.kind === "preknock" ? 1000 : 240));
+    const svg = $("f2"), p = frame(svg, { W: 940, H: 470, m: { l: 46, r: 20, t: 26, b: 44 }, x: [30, 370], y: [0, 100], yt: [0, 20, 40, 60, 80, 100], xt: [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360], xl: "Your time in minutes", yl: "Share of the true top 50 that you find" });
+    rows.forEach(r => {
+      const t = ["fast", "all", "big"].map(s => minutes(r, s)), y = p.y(r.acc);
+      svg.appendChild(el("line", { x1: p.x(Math.min(...t)), x2: p.x(Math.max(...t)), y1: y, y2: y, stroke: KIND[r.kind].color, "stroke-width": 1.5, opacity: 0.28 }));
+    });
+    ["two4", "direct8", "two8"].forEach(k => {
+      const rs = rows.filter(r => r.kind === k).sort((a, b) => a.par - b.par);
+      line(svg, rs.map(r => [p.x(minutes(r, speed)), p.y(r.acc)]), KIND[k].color, KIND[k].dash ? { "stroke-dasharray": KIND[k].dash } : {});
+    });
+    rows.forEach(r => {
+      const x = p.x(minutes(r, speed)), y = p.y(r.acc), k = KIND[r.kind]; let n;
+      if (k.kind === "dia" || k.kind === "diah") n = svg.appendChild(el("path", { d: `M${x},${y - 6.5}L${x + 6.5},${y}L${x},${y + 6.5}L${x - 6.5},${y}Z`, fill: k.kind === "dia" ? k.color : "#fff", stroke: k.kind === "dia" ? "#fff" : k.color, "stroke-width": k.kind === "dia" ? 1.5 : 2 }));
+      else if (k.kind === "sq") n = svg.appendChild(el("rect", { x: x - 5, y: y - 5, width: 10, height: 10, rx: 1.5, fill: k.color, stroke: "#fff", "stroke-width": 1.5 }));
+      else n = dot(svg, x, y, r.kind === "two4" ? "#fff" : k.color, r.kind === "two4" ? { r: 3.6, stroke: k.color, "stroke-width": 1.8 } : {});
+      const t = svg.appendChild(el("circle", { cx: x, cy: y, r: 11, fill: "transparent", style: "cursor:pointer" }));
+      hover(t, methodName(r), [
+        { label: "Finds:", value: fmt1(r.acc) + "%", color: k.color }, { label: "8 of 10 runs:", value: r.p10 + "% to " + r.p90 + "%" },
+        { label: "Time:", value: Math.round(minutes(r, speed)) + " min" }, { label: "Time range:", value: Math.round(Math.min(...["fast", "all", "big"].map(s => minutes(r, s)))) + " to " + Math.round(Math.max(...["fast", "all", "big"].map(s => minutes(r, s)))) + " min" },
+        { label: "Kept after previews:", value: r.M < 5000 ? num(r.M) : "no previews" }
+      ].filter(q => r.kind !== "preview" || q.label !== "Kept after previews:"));
+    });
+    rows.filter(r => r.kind === "knock").forEach(r => label(svg, p.x(minutes(r, speed)) + (r.par === 8 ? 4 : 0), p.y(r.acc) + (r.par === 16 ? -12 : 21), "1 of " + r.par, "middle"));
+    const pv = rows.find(r => r.kind === "preview"); label(svg, p.x(minutes(pv, speed)) + 11, p.y(pv.acc) + 4, "previews only");
+    const at = (k, b) => rows.find(r => r.kind === k && r.par === b), a = at("two8", 120), d = at("direct8", 120), q = rows.find(r => r.kind === "knock" && r.par === 4);
+    $("f2-answer").innerHTML = "With " + noise + " noise, previews and then focus find <b>" + Math.round(a.acc) + "%</b> in " + Math.round(minutes(a, speed)) + " minutes. Focus without previews finds <b>" + Math.round(d.acc) + "%</b> in " + Math.round(minutes(d, speed)) + " minutes, and a knockout with groups of 4 finds <b>" + Math.round(q.acc) + "%</b> in " + Math.round(minutes(q, speed)) + " minutes.";
+    makeDataTable("f2-data", "Show all points", ["Method", "Finds", "8 of 10 runs", "Fast stretches", "All stretches", "Groups of 8 slower", "Kept", "Questions"], rows.slice().sort((x, y) => minutes(x, "fast") - minutes(y, "fast")).map(r => [methodName(r), fmt1(r.acc) + "%", r.p10 + "% to " + r.p90 + "%", Math.round(minutes(r, "fast")) + " min", Math.round(minutes(r, "all")) + " min", Math.round(minutes(r, "big")) + " min", r.kind === "preview" ? "50" : r.M < 5000 ? num(r.M) : "all", num(r.q)]));
+  }
+  draw();
+}
+
+// ---------- Fig. 3: how many items to keep after the previews ----------
+function fig3() {
+  let noise = "medium";
+  const B = [60, 75, 90, 120, 180], col = ["#b5dccf", "#84c6b1", "#4fae92", "#25846a", "#125240"];
+  $("f3-controls").appendChild(makeSeg("Noise", noiseOptions, noise, v => { noise = v; draw(); }).el);
+  makeLegend("f3-legend", B.map((b, i) => ({ label: b + " minutes", color: col[i], kind: "line" })));
+  function draw() {
+    const R = DATA.keep[noise], Ms = [...new Set(R.map(r => r.M))].sort((a, b) => a - b), svg = $("f3");
+    const p = frame(svg, { W: 700, H: 310, m: { l: 44, r: 20, t: 24, b: 42 }, x: [250, 3200], y: [0, 100], log: true, yt: [0, 20, 40, 60, 80, 100], xt: [250, 400, 600, 1000, 1600, 2500, 3200], xl: "Items that you keep after the previews", yl: "Share of the true top 50 that you find" });
+    const at = (b, m) => R.find(r => r.B === b && r.M === m).acc, best = {};
+    B.forEach((b, i) => {
+      line(svg, Ms.map(m => [p.x(m), p.y(at(b, m))]), col[i]);
+      best[b] = Ms.reduce((a, m) => at(b, m) > at(b, a) ? m : a, Ms[0]);
+    });
+    B.forEach((b, i) => dot(svg, p.x(best[b]), p.y(at(b, best[b])), col[i], { r: 5 }));
+    const guide = svg.appendChild(el("line", { y1: p.t, y2: p.bottom, stroke: C.subtle, "stroke-width": 1, visibility: "hidden" }));
+    Ms.forEach((m, i) => {
+      const a = i ? (p.x(Ms[i - 1]) + p.x(m)) / 2 : p.l, z = i < Ms.length - 1 ? (p.x(Ms[i + 1]) + p.x(m)) / 2 : p.right;
+      const h = svg.appendChild(el("rect", { x: a, y: p.t, width: z - a, height: p.ph, fill: "transparent", style: "cursor:crosshair" }));
+      h.addEventListener("mousemove", ev => { guide.setAttribute("x1", p.x(m)); guide.setAttribute("x2", p.x(m)); guide.setAttribute("visibility", "visible"); showTip(ev, "Keep " + num(m) + " items", B.map((b, j) => ({ label: b + " min:", value: Math.round(at(b, m)) + "%", color: col[j] }))); });
+      h.addEventListener("mouseleave", () => { guide.setAttribute("visibility", "hidden"); hideTip(); });
+    });
+    $("f3-answer").innerHTML = "With " + noise + " noise, the best number to keep is about <b>" + num(best[75]) + "</b> for 75 minutes, <b>" + num(best[120]) + "</b> for 120 minutes, and <b>" + num(best[180]) + "</b> for 180 minutes.";
+    makeDataTable("f3-data", "Show the numbers", ["Items kept"].concat(B.map(b => b + " min")), Ms.map(m => [num(m)].concat(B.map(b => fmt1(at(b, m)) + "%"))));
+  }
+  draw();
+}
+
+// ---------- Fig. 4: precision and recall ----------
+function fig4() {
+  const G = DATA.goals, cv = G.curve; let i0 = cv.findIndex(c => c.B === 120), L0 = 50;
+  const wrap = htmlEl("label", "ctl range"), out = htmlEl("output"), inp = htmlEl("input");
+  wrap.appendChild(htmlEl("span", "", "Your time")); wrap.appendChild(out); wrap.appendChild(inp);
+  Object.assign(inp, { type: "range", min: 0, max: cv.length - 1, step: 1, value: i0 });
+  inp.addEventListener("input", () => { i0 = +inp.value; draw(); });
+  $("f4-controls").appendChild(wrap);
+  makeLegend("f4-legend", [{ label: "Precision", color: C.blue, kind: "line" }, { label: "Recall", color: C.orange, kind: "line" }]);
+  const pr = (c, L) => [c.H[L - 1] / L * 100, c.H[L - 1] * 2];
+  function draw() {
+    const c = cv[i0]; out.textContent = c.B + " minutes"; inp.setAttribute("aria-valuetext", c.B + " minutes");
+    const svg = $("f4a"), p = frame(svg, { W: 450, H: 290, m: { l: 42, r: 16, t: 24, b: 42 }, x: [30, 80], y: [50, 100], yt: [50, 60, 70, 80, 90, 100], xt: [30, 40, 45, 50, 55, 60, 70, 80], xl: "Length of the list that you return" });
+    const Ls = []; for (let L = 30; L <= 80; L++) Ls.push(L);
+    svg.appendChild(el("line", { x1: p.x(50), x2: p.x(50), y1: p.t, y2: p.bottom, stroke: C.subtle, "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
+    [[0, C.blue], [1, C.orange]].forEach(([k, col]) => {
+      const pts = Ls.filter(L => pr(c, L)[k] >= 50).map(L => [p.x(L), p.y(pr(c, L)[k])]);
+      line(svg, pts, col);
+      [45, 50, 55].forEach(L => { if (pr(c, L)[k] >= 50) dot(svg, p.x(L), p.y(pr(c, L)[k]), col); });
+    });
+    const guide = svg.appendChild(el("line", { y1: p.t, y2: p.bottom, stroke: C.subtle, "stroke-width": 1, visibility: "hidden" }));
+    const hit = svg.appendChild(el("rect", { x: p.l, y: p.t, width: p.pw, height: p.ph, fill: "transparent", style: "cursor:crosshair" }));
+    hit.addEventListener("mousemove", ev => {
+      const b = svg.getBoundingClientRect(), L = Math.max(30, Math.min(80, Math.round(30 + 50 * ((ev.clientX - b.left) / b.width * 450 - p.l) / p.pw))), v = pr(c, L);
+      guide.setAttribute("x1", p.x(L)); guide.setAttribute("x2", p.x(L)); guide.setAttribute("visibility", "visible");
+      showTip(ev, "Return " + L + " items", [{ label: "Precision:", value: fmt1(v[0]) + "%", color: C.blue }, { label: "Recall:", value: fmt1(v[1]) + "%", color: C.orange }]);
+    });
+    hit.addEventListener("mouseleave", () => { guide.setAttribute("visibility", "hidden"); hideTip(); });
+    $("f4-stats").innerHTML = [45, 50, 55].map(L => { const v = pr(c, L); return "<div><b>" + L + " items</b>precision " + fmt1(v[0]) + "%, recall " + fmt1(v[1]) + "%</div>"; }).join("");
+  }
+  draw();
+  // Map of targets
+  const T = G.targets, map = $("f4b"); map.style.gridTemplateColumns = "minmax(min(88px,12vw),1.1fr) repeat(" + T.length + ",1fr)";
+  map.appendChild(htmlEl("div", "hd", "Recall"));
+  T.forEach(t => map.appendChild(htmlEl("div", "hd", "Prec. " + t + "%")));
+  const times = Object.values(G.cell).filter(Boolean).map(c => c.t), lo = Math.min(...times), hi = Math.max(...times);
+  T.forEach(q => {
+    map.appendChild(htmlEl("div", "rl", q + "%"));
+    T.forEach(t => {
+      const c = G.cell[t + "-" + q], d = htmlEl("div", "cell" + (c ? "" : " none"));
+      if (c) {
+        const s = Math.log(c.t / lo) / Math.log(hi / lo);
+        d.style.background = `color-mix(in srgb, ${C.teal} ${Math.round(8 + 42 * s)}%, #fff)`;
+        d.appendChild(htmlEl("b", "", Math.round(c.t) + " min")); d.appendChild(htmlEl("small", "", "list of " + c.L));
+        hover(d, "Precision " + t + "%, recall " + q + "%", [{ label: "Time:", value: Math.round(c.t) + " min" }, { label: "List length:", value: String(c.L) }, { label: "Kept after previews:", value: c.M < 5000 ? num(c.M) : "no previews" }]);
+      } else { d.appendChild(htmlEl("b", "", G.maxB / 60 + " hours")); d.appendChild(htmlEl("small", "", "or more")); }
+      map.appendChild(d);
+    });
+  });
+  makeDataTable("f4-data", "Show the numbers", ["Time", "Precision, 45 items", "Recall, 45 items", "Both, 50 items", "Precision, 55 items", "Recall, 55 items", "Kept, for 50 items"], cv.map(c => [c.B + " min", fmt1(pr(c, 45)[0]) + "%", fmt1(pr(c, 45)[1]) + "%", fmt1(pr(c, 50)[0]) + "%", fmt1(pr(c, 55)[0]) + "%", fmt1(pr(c, 55)[1]) + "%", c.way["50"][1] < 5000 ? num(c.way["50"][1]) : "all"]));
+}
+
+// ---------- Fig. 5: the real run against the model ----------
+function fig5() {
+  const rows = DATA.trial.rows.filter(r => r.flags === "best"), svg = $("f5"), top = 20;
+  const p = frame(svg, { W: 700, H: 250, m: { l: 44, r: 18, t: 24, b: 42 }, x: [0, 26], y: [0, top], yt: [0, 5, 10, 15, 20], xt: [0, 5, 10, 15, 20, 25], xl: "Challengers that stay in the final 50 (of 54)", yl: "Share of simulated runs" });
+  makeLegend("f5-legend", rows.map(r => ({ label: "Noise: " + r.noise + " (mean " + fmt1(r.mean) + ")", color: LEVEL[r.noise], kind: "line" })).concat([{ label: "My run: 18", color: C.ref, kind: "dash" }]));
+  rows.forEach(r => {
+    const pts = []; for (let i = 0; i <= 26; i++) pts.push([p.x(i), p.y(100 * r.hist[i] / r.runs)]);
+    svg.appendChild(el("path", { d: path(pts) + `L${p.x(26)},${p.bottom}L${p.x(0)},${p.bottom}Z`, fill: LEVEL[r.noise], opacity: 0.1 }));
+    line(svg, pts, LEVEL[r.noise]);
+  });
+  svg.appendChild(el("line", { x1: p.x(18), x2: p.x(18), y1: p.t, y2: p.bottom, stroke: C.ref, "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
+  label(svg, p.x(18) + 7, p.t + 12, "my run: 18");
+  for (let i = 0; i <= 26; i++) {
+    const h = svg.appendChild(el("rect", { x: p.x(i) - p.pw / 52, y: p.t, width: p.pw / 26, height: p.ph, fill: "transparent" }));
+    hover(h, i + " challengers stay", rows.map(r => ({ label: "Noise " + r.noise + ":", value: (100 * r.hist[i] / r.runs).toFixed(1) + "% of runs", color: LEVEL[r.noise] })));
+  }
+  makeDataTable("f5-data", "Show the numbers", ["Noise", "Mean", "18 or more", "Finds of the true top 50"], rows.map(r => [r.noise, fmt1(r.mean), (100 * r.ge18).toFixed(1) + "%", fmt1(r.hits)]));
+}
+
+fig1(); fig2(); fig3(); fig4(); fig5();
+})();
+</script>
+</body>
+</html>
