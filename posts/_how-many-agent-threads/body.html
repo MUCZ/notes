@@ -1,14 +1,24 @@
 <main>
 <nav class="back"><a href="../">&larr; Notes</a></nav>
 <header>
-<div class="meta"><span>2026-12-24</span></div>
+<div class="meta"><span>2026-12-24</span><span>Updated 2026-12-25</span></div>
 <h1>How many agent threads should I run?</h1>
 </header>
 <article>
 
 <h2>1. Introduction</h2>
 <p class="lead">When I work with AI agents, I tend to open too many threads until I feel overwhelmed, so I want to find the best strategy for my attention, in the same spirit as an optimal controller or an optimal state estimator.</p>
-<p class="short">The short answer from my model: keep about three threads open, and answer the results that wait before you open a new thread. Two threads give about 15% less value and about half of the context switching.</p>
+<div class="short">
+<p>The short answer from my model: I count how many of my replies fit into one agent run, and I add 2. I stop at 4 threads, because I assume that my replies get worse after that. For my own work this gives three to four threads.</p>
+<p>The order matters even more than the number, so I answer the results that wait before I open a new thread.</p>
+</div>
+
+<figure>
+<figcaption><span class="no-label">Fig. 1</span><span class="fig-title">A simple rule for your own times</span><span class="how">Set your average agent run and your average reply. Section 4 explains the rule, and Section 5 shows where it works and where it does not.</span></figcaption>
+<div class="controls" id="f1-controls"></div>
+<p class="answer" id="f1-answer"></p>
+<div class="plot"><svg id="f1" role="img" aria-label="How many replies fit into one agent run, and how many threads the rule gives"></svg></div>
+</figure>
 
 <h2>2. The model</h2>
 <p>One person works with several AI agents. A thread is one conversation with one agent about one task. A round is one reply from me and the agent run that follows it. The model makes five assumptions.</p>
@@ -17,8 +27,9 @@
 <li>I can handle only one thread at a time. The agents run in parallel, and they do not slow each other down.</li>
 <li>I work 60 minutes in every hour. I rest only when all open threads are running and the strategy does not allow a new one.</li>
 <li>Context switching costs time. If my next reply goes to a different thread, I first lose {c × n} minutes, where {n} is the number of open threads. If I stay in the same thread, I lose nothing. A new thread starts with a normal reply and no switching cost.</li>
-<li>More open threads make context switching slower. They change nothing else, so the model has no mistakes and no rework.</li>
+<li>Too many threads cost quality. With more than four open threads, I read less carefully and my replies get a little worse, so a task needs extra rounds.</li>
 </ol>
+<p>For the extra rounds I use a simple rule. Each open thread above four adds the share {q} to the rounds that a task needs. With {q} = 10%, a task of 10 rounds takes 11 rounds with five open threads and 12 rounds with six. Up to four threads, nothing changes. This rule is an assumption and not a measurement, so I also show the results without it.</p>
 <p>The table lists all the numbers in the model. The example values are my own choice, not measurements. Sections 6 and 7 use measured times.</p>
 <table class="plain">
 <thead><tr><th>Symbol</th><th>Meaning</th><th>Example</th></tr></thead>
@@ -26,28 +37,29 @@
 <tr><td>{A}</td><td>How long an agent runs after my reply</td><td>15 minutes on average</td></tr>
 <tr><td>{T}</td><td>How long I need for one reply: read, think and write</td><td>7 minutes on average</td></tr>
 <tr><td>{c}</td><td>Extra switching time for each open thread</td><td>1 minute on average</td></tr>
+<tr><td>{q}</td><td>Extra rounds for each open thread above four</td><td>10% to 20%</td></tr>
 <tr><td>{K}</td><td>Replies that one task needs</td><td>3 to 5 for a small task, 30 to 50 for a large task</td></tr>
 <tr><td>{V}</td><td>Value of a finished task</td><td>random, and in proportion to the task size on average</td></tr>
 <tr><td>{N}</td><td>The limit on open threads</td><td>this is the number that I choose</td></tr>
 </tbody></table>
-<p>Real work is not regular, so every value in the table except {N} is random. {A}, {T} and {c} change in every round, and {K} and {V} change with every task. They follow normal distributions. {K} stays inside the range in the table. For the other values, the standard deviation is half of the mean, and I cut the distribution at zero and at twice the mean.</p>
+<p>Real work is not regular, so every value in the table except {q} and {N} is random. {A}, {T} and {c} change in every round, and {K} and {V} change with every task. They follow normal distributions. {K} stays inside the range in the table. For the other values, the standard deviation is half of the mean, and I cut the distribution at zero and at twice the mean.</p>
 <p>The strategy has one number, {N}, and three rules.</p>
 <ol class="rules">
 <li>If results wait for me, answer the one that came back first.</li>
 <li>If no result waits and fewer than {N} threads are open, open a new thread.</li>
 <li>Otherwise, rest until the next result comes back.</li>
 </ol>
-<p>Fig. 1 shows how this looks in practice. It also has a second rule, “open first”, which fills all the threads before I answer anything.</p>
+<p>Fig. 2 shows how this looks in practice. It also has a second rule, “open first”, which fills all the threads before I answer anything.</p>
 
 <figure class="wide">
-<figcaption><span class="no-label">Fig. 1</span><span class="fig-title">Two hours with my agents</span><span class="how">The top row is me, and each row below is one thread. The numbers in my row show which thread I answer. Change the limit and the rule to see where my time goes. The tasks are large tasks.</span></figcaption>
-<div class="controls" id="f1-controls"></div>
-<div class="legend" id="f1-legend"></div>
-<div class="plot"><svg id="f1" role="img" aria-label="Timeline of two hours: what I do and what each thread does"></svg></div>
+<figcaption><span class="no-label">Fig. 2</span><span class="fig-title">Two hours with my agents</span><span class="how">The top row is me, and each row below is one thread. The numbers in my row show which thread I answer. Change the limit and the rule to see where my time goes. The tasks are large tasks.</span></figcaption>
+<div class="controls" id="f2-controls"></div>
+<div class="legend" id="f2-legend"></div>
+<div class="plot"><svg id="f2" role="img" aria-label="Timeline of two hours: what I do and what each thread does"></svg></div>
 <p class="small">An average hour with this limit and this rule</p>
-<div class="hourbar" id="f1-hour" role="img"></div>
-<div class="stats" id="f1-stats"></div>
-<details class="data" id="f1-data"></details>
+<div class="hourbar" id="f2-hour" role="img"></div>
+<div class="stats" id="f2-stats"></div>
+<details class="data" id="f2-data"></details>
 </figure>
 
 <h2>3. The goals</h2>
@@ -59,7 +71,8 @@
 <p>The test is the value per hour in the worst 5% of the months. A good strategy must not look good only on average.</p>
 
 <h2>4. The theory</h2>
-<p>For this section I replace each random time with its average, and I assume that exactly {N} threads are always open. Section 5 removes both simplifications.</p>
+<div class="short"><p>In short: the best number depends mostly on the ratio of an agent run to a reply. In my example, the best number is 3. A fifth thread adds little if it costs extra rounds.</p></div>
+<p>For this section I replace each random time with its average, and I assume that exactly {N} threads are always open. Section 5 removes both simplifications. The extra rounds start only with the fifth thread, so I add them later.</p>
 <div class="step"><div><h3>What the agents can supply</h3><p>In one round, the agent runs, I switch to the thread, and I reply. This takes at least {A + T + cN} minutes. With {N} threads, the agents supply at most this many rounds per minute. It grows with {N}.</p></div><div class="eq">[[supply]]</div></div>
 <div class="step"><div><h3>What I can handle</h3><p>Each round takes {T + cN} minutes of my own time, so I cannot handle more rounds per minute than this. It falls with {N}, because every open thread makes each switch slower.</p></div><div class="eq">[[handle]]</div></div>
 <div class="step"><div><h3>The smaller number decides</h3><p>One line rises and the other falls, so the best {N} is where they meet. The 1 is the thread that I answer now. The fraction is the number of replies that fit into one agent run, so it is the number of other threads that I can answer while one agent works.</p></div><div class="eq">[[cross]]</div></div>
@@ -77,17 +90,28 @@
 <p>So 3 is the best number for every agent run between 11 and 23 minutes. If switching is free, this range goes from one reply to two replies. In my example, the switching cost moves it to about 1.6 to 3.3 replies. The range is wide, and I think this is the reason that 3 appears so often.</p>
 
 <figure class="wide">
-<figcaption><span class="no-label">Fig. 2</span><span class="fig-title">The best number is where the two lines meet</span><span class="how">Move the sliders to try your own times. The dots are a simulation with random times and {N} threads always open. It runs in your browser. The map shows the best number for other times, and you can click a point to use its values.</span></figcaption>
-<div class="controls" id="f2-controls"></div>
-<p class="answer" id="f2-answer"></p>
+<figcaption><span class="no-label">Fig. 3</span><span class="fig-title">The best number is where the two lines meet</span><span class="how">Move the sliders to try your own times. The dots are a simulation with random times and {N} threads always open. It runs in your browser. The map shows the best number for other times, and you can click a point to use its values.</span></figcaption>
+<div class="controls" id="f3-controls"></div>
+<p class="answer" id="f3-answer"></p>
 <div class="panels">
-<div class="panel"><h4>Two limits on my output</h4><div class="legend" id="f2-legend"></div><div class="plot"><svg id="f2a" tabindex="0" role="img" aria-label="Rounds per hour that agents supply and that I can handle, by number of open threads"></svg></div></div>
-<div class="panel"><h4>The best number for other times</h4><p class="sub">The dot shows the slider values.</p><div class="plot"><svg id="f2b" role="img" aria-label="Map of the best number of threads by agent run and switching cost"></svg></div></div>
+<div class="panel"><h4>Two limits on my output</h4><div class="legend" id="f3-legend"></div><div class="plot"><svg id="f3a" tabindex="0" role="img" aria-label="Rounds per hour that agents supply and that I can handle, by number of open threads"></svg></div></div>
+<div class="panel"><h4>The best number for other times</h4><p class="sub">The dot shows the slider values.</p><div class="plot"><svg id="f3b" role="img" aria-label="Map of the best number of threads by agent run and switching cost"></svg></div></div>
 </div>
-<details class="data" id="f2-data"></details>
+<details class="data" id="f3-data"></details>
 </figure>
 
-<p>Two facts follow. First, the value of a task does not change the answer. One round is worth {V/K} on average, so the most rounds also give the most value. Second, only the ratios count. If {A}, {T} and {c} all double, the best number stays the same.</p>
+<p>The value of a task does not change the answer. One round is worth {V/K} on average, so the most rounds also give the most value.</p>
+<h3>The ratio counts, not the minutes</h3>
+<p>If {A}, {T} and {c} all double, the best number stays the same. So the minutes do not matter by themselves. What counts most is the ratio {A/T}, which says how long an agent runs compared with my reply. In my example it is 15 ÷ 7, or about 2.1.</p>
+<p>If switching takes little time, the two lines meet close to {1 + A/T}. This is the thread that I answer, plus as many running agents as replies fit into one run. Real times are irregular, so one spare thread helps, and this gives the rule from the introduction: the ratio plus 2.</p>
+<p>In my example the rule gives 4 and the exact formula gives 3, because switching is not cheap there. The difference is small. In the simulation of Section 5, 4 threads lose 3% for large tasks, and they are the best limit for small tasks.</p>
+<p>The ratio also shows how much parallel threads can bring at all. With one thread, I reply for {T} minutes and then wait for {A} minutes. More threads can only fill this wait, so they give at most {1 + A/T} times the output of one thread. In my example this is 3.1 times. The simulation reaches about 2 times, because switching takes time and the results come back at irregular times.</p>
+<h3>Why I stop at four</h3>
+<p>Five threads can do at most 25% more rounds than four, because 5 ÷ 4 = 1.25. The extra rounds use up a part of this gain, however long the agents run.</p>
+<table class="plain bound">
+<thead><tr><th>Extra rounds {q}</th><th class="num">none</th><th class="num">10%</th><th class="num">20%</th><th class="num">25%</th></tr></thead>
+<tbody><tr><td>A fifth thread adds at most</td><td class="num">25%</td><td class="num">14%</td><td class="num">4%</td><td class="num">nothing</td></tr></tbody></table>
+<p>With my assumption of 10% to 20%, little of the gain is left, so I stop at four. This fits agent runs of up to about five replies. If the agents run much longer, or if my replies stay good with many threads, more than four can still help. You can switch the extra rounds on in Fig. 3.</p>
 <h3>Goal 2 in the theory</h3>
 <p>Let {X} be the number of rounds per minute. Each round contains {cN} minutes of switching, so switching takes the share {X · cN} of my time. This gives a simple score.</p>
 <div class="eq solo">[[goal2]]</div>
@@ -102,121 +126,144 @@
 <p>At {w} = 2, two and three threads have exactly the same score. With a smaller {w}, 3 wins. With {w} between 2 and 5, 2 wins. Goal 2 never asks for more threads than goal 1.</p>
 
 <h2>5. The experiments</h2>
-<p>The simulation puts the random times back. One month is 30 days of 8 working hours, and the program runs 100,000 months in a row for each limit. Without random times it gives the same numbers as the formula. Two other versions of the program, written separately, agree with it to within 1%.</p>
+<div class="short"><p>In short: 3 or 4 is the best limit in the example. If I answer first, a limit that is too high costs me little. If I open first, it costs me a lot.</p></div>
+<p>The simulation puts the random times back. One month is 30 days of 8 working hours, and the program runs 100,000 months in a row for each limit. Without random times it gives the same numbers as the formula. Two other versions of the program, written separately, agree with it to within 1%. In this section {q} is 10%. Extra rounds take my time, but they add no value.</p>
 
 <h3>The order matters more than the limit</h3>
-<p>With “answer first”, large tasks do best at 3 threads. For small tasks, 3 and 4 threads differ by less than 1%. Above 5, the limit does almost nothing, because this rule opens a new thread only when no result waits. Even without a limit, only about 4 threads stay open on average for large tasks, and about 3 for small tasks.</p>
-<p>With “open first”, every thread after the third costs value. At 10 threads I lose 37% of the value for large tasks. One large task then takes 112 working hours from start to end, instead of 21 with 3 threads. So the real problem in this model is not a high limit. The problem is a new thread that I open while results wait.</p>
+<p>With “answer first”, large tasks do best at 3 threads. For small tasks, 3 and 4 threads differ by less than 1%. This rule opens a new thread only when no result waits, so the number of open threads limits itself. Even without a limit, only about 4 threads stay open on average for large tasks, and about 3 for small tasks. A limit that is too high then costs 3% to 11% of the value.</p>
+<p>With “open first”, every thread after the third costs value. At 10 threads I lose more than 60% of it. One large task then takes 180 working hours from start to end, instead of 21 with 3 threads. Without extra rounds the loss is smaller, but it is still 35% to 37%. So the real problem in this model is not a high limit. The problem is a new thread that I open while results wait.</p>
 
 <figure class="wide">
-<figcaption><span class="no-label">Fig. 3</span><span class="fig-title">Too many threads hurt when I open them before I answer</span><span class="how">Value per hour for each limit, with the example times. One round is worth 1 on average.</span></figcaption>
-<div class="legend" id="f3-legend"></div>
-<div class="panels">
-<div class="panel"><h4>Large tasks, 30 to 50 replies</h4><div class="plot"><svg id="f3a" tabindex="0" role="img" aria-label="Value per hour by limit for large tasks, two rules"></svg></div></div>
-<div class="panel"><h4>Small tasks, 3 to 5 replies</h4><div class="plot"><svg id="f3b" tabindex="0" role="img" aria-label="Value per hour by limit for small tasks, two rules"></svg></div></div>
-</div>
-<details class="data" id="f3-data"></details>
-</figure>
-
-<h3>The answer is not always 3</h3>
-<p>The best limit rises slowly when agents run longer. With replies of 7 minutes and {c} = 1, it is 2 for runs of 5 minutes, 3 for runs of 15 minutes and 4 for runs of 25 minutes. The map in Fig. 4 shows what I lose if I use 3 threads for every setting. At the switching cost of my example, the loss stays below 3% if an agent run is as long as 1 to 2.5 replies. It is about 6% at 3 replies, 13% at 4 replies and 37% at 8 replies.</p>
-
-<figure class="wide">
-<figcaption><span class="no-label">Fig. 4</span><span class="fig-title">Three threads are good in a wide area, but not everywhere</span><span class="how">Drag the surface to turn it. The black line follows the best limit, and the orange line always uses 3 threads. The gap between them is the loss. The map shows this loss for many settings, always with the rule “answer first”.</span></figcaption>
+<figcaption><span class="no-label">Fig. 4</span><span class="fig-title">Too many threads hurt when I open them before I answer</span><span class="how">Value per hour for each limit, with the example times. One useful round is worth 1 on average.</span></figcaption>
 <div class="controls" id="f4-controls"></div>
+<div class="legend" id="f4-legend"></div>
 <div class="panels">
-<div class="panel"><h4>Value per hour, large tasks</h4><div class="legend" id="f4a-legend"></div><div class="plot"><canvas id="f4a" tabindex="0" role="img" aria-label="Surface of value per hour by limit on threads and agent run. Use the arrow keys to turn it."></canvas></div></div>
-<div class="panel"><h4>Value that I lose with 3 threads</h4><div class="legend" id="f4b-legend"></div><div class="plot"><svg id="f4b" role="img" aria-label="Map of the loss with three threads by agent run and switching cost, both divided by the reply time"></svg></div></div>
+<div class="panel"><h4>Large tasks, 30 to 50 replies</h4><div class="plot"><svg id="f4a" tabindex="0" role="img" aria-label="Value per hour by limit for large tasks, two rules"></svg></div></div>
+<div class="panel"><h4>Small tasks, 3 to 5 replies</h4><div class="plot"><svg id="f4b" tabindex="0" role="img" aria-label="Value per hour by limit for small tasks, two rules"></svg></div></div>
 </div>
 <details class="data" id="f4-data"></details>
 </figure>
 
-<p>The formula is close to the simulation. Over 744 settings with large tasks, it picks the best limit of the simulation in 77% of them, and it is at most one thread away in 98%. For small tasks the numbers are 59% and 91%. In 95% of the settings, its choice costs less than 6% of the value.</p>
-<p>I also changed the randomness itself: none, half as much, twice as much, and times with a long tail. With the average times of my example, 3 threads stayed within about 2% of the best in all of these runs.</p>
-
-<h3>The calmer goal picks 2 or 3</h3>
-<p>In Fig. 5, each dot is one limit. All points on the orange line have the same score, and no dot lies above it, so the dot on the line is the best limit. A larger {w} makes the line steeper. At {w} = 2, the best limit is 2 for large tasks and 3 for small tasks, but the other one is only 1% to 2% behind. If I go from 3 threads to 2, I give up 14% to 17% of the value, and I save 44% to 50% of the switching time.</p>
+<h3>The ratio moves the best number</h3>
+<p>The best limit rises slowly when agents run longer. With replies of 7 minutes and {c} = 1, it is 2 for runs of 5 minutes, 3 for runs of 15 minutes and 4 for runs of 25 minutes. It reaches 5 only for runs of about 40 minutes.</p>
+<p>Fig. 5 shows what I lose if I use the simple rule instead of the best limit. If an agent run is at most five replies long, and {c} is at most 15% of a reply, the loss is about 1% on average and 13% at most. If I always use 3 threads in the same area, the loss is 6% on average and 33% at most. If switching costs more than that, the simple rule usually opens too many threads.</p>
 
 <figure class="wide">
-<figcaption><span class="no-label">Fig. 5</span><span class="fig-title">Value against context switching</span><span class="how">Move the weight to say how much you dislike switching. The best limit changes in steps.</span></figcaption>
+<figcaption><span class="no-label">Fig. 5</span><span class="fig-title">The simple rule is good in a wide area, but not everywhere</span><span class="how">Drag the surface to turn it. The black line follows the best limit, and the orange line follows the rule that you choose. The difference in height is the loss. The map shows this loss for many settings. The tasks are large.</span></figcaption>
 <div class="controls" id="f5-controls"></div>
-<p class="answer" id="f5-answer"></p>
 <div class="panels">
-<div class="panel"><h4>What each limit gives and costs</h4><div class="legend" id="f5-legend"></div><div class="plot"><svg id="f5a" role="img" aria-label="Value per hour against switching minutes per hour for each limit"></svg></div></div>
-<div class="panel"><h4>The score of each limit</h4><p class="sub">Value per hour ÷ (1 + w × switching share)</p><div class="plot"><svg id="f5b" tabindex="0" role="img" aria-label="Score by limit"></svg></div></div>
+<div class="panel"><h4>Value per hour</h4><p class="sub">Replies of 7 minutes, and {c} = 1 minute.</p><div class="legend" id="f5a-legend"></div><div class="plot"><canvas id="f5a" tabindex="0" role="img" aria-label="Surface of value per hour by limit on threads and by the ratio of agent run to reply. Use the arrow keys to turn it."></canvas></div></div>
+<div class="panel"><h4 id="f5b-title"></h4><div class="legend" id="f5b-legend"></div><div class="plot"><svg id="f5b" role="img" aria-label="Map of the loss by the ratio of agent run to reply and by switching cost"></svg></div></div>
 </div>
 <details class="data" id="f5-data"></details>
 </figure>
 
-<h3>Bad months give the same answer</h3>
-<p>Fig. 6 shows the value per hour of all the simulated months. For each task size, the limit with the best average also has the best bad months. It is 3 for large tasks. For small tasks it is 4, and 3 is less than 1% behind.</p>
+<p>The formula from Section 4 is more exact than the simple rule. Over 744 settings, its choice loses less than 5% of the value in about 95% of them. I also changed the randomness itself: none, half as much, twice as much, and times with a long tail. With the average times of my example, 3 threads stayed within about 2% of the best in all of these runs.</p>
+
+<h3>The calmer goal picks 2 or 3</h3>
+<p>In Fig. 6, each dot is one limit. All points on the orange line have the same score, and no dot lies above it, so the dot on the line is the best limit. A larger {w} makes the line steeper. At {w} = 2, the best limit is 2 for large tasks and 3 for small tasks, but the other one is only 1% to 2% behind. If I go from 3 threads to 2, I give up 14% to 17% of the value, and I save 44% to 50% of the switching time.</p>
 
 <figure class="wide">
-<figcaption><span class="no-label">Fig. 6</span><span class="fig-title">100,000 months for each limit</span><span class="how">Each hill shows how often a month reaches a value. The orange part is the worst 5% of the months. The two numbers on the right are the average and the value that 95% of the months exceed.</span></figcaption>
-<div class="legend" id="f6-legend"></div>
+<figcaption><span class="no-label">Fig. 6</span><span class="fig-title">Value against context switching</span><span class="how">Move the weight to say how much you dislike switching. The best limit changes in steps.</span></figcaption>
+<div class="controls" id="f6-controls"></div>
+<p class="answer" id="f6-answer"></p>
 <div class="panels">
-<div class="panel"><h4>Large tasks, limits 1 to 6</h4><div class="plot"><svg id="f6a" role="img" aria-label="Distribution of value per hour over months, large tasks"></svg></div></div>
-<div class="panel"><h4>Small tasks, limits 1 to 6</h4><div class="plot"><svg id="f6b" role="img" aria-label="Distribution of value per hour over months, small tasks"></svg></div></div>
+<div class="panel"><h4>What each limit gives and costs</h4><div class="legend" id="f6-legend"></div><div class="plot"><svg id="f6a" role="img" aria-label="Value per hour against switching minutes per hour for each limit"></svg></div></div>
+<div class="panel"><h4>The score of each limit</h4><p class="sub">Value per hour ÷ (1 + w × switching share)</p><div class="plot"><svg id="f6b" tabindex="0" role="img" aria-label="Score by limit"></svg></div></div>
 </div>
 <details class="data" id="f6-data"></details>
 </figure>
 
-<h2>6. My own data</h2>
-<p>I applied the model to one month of my own logs from three coding agents, from November 25 to December 23, 2026. The logs hold 2,001 agent runs in 181 threads. I used the time stamps and the message lengths, not the text. My real times differ from the example in three ways.</p>
-<ol>
-<li>Agent runs are shorter, and they have a long tail. Half of them end within 53 seconds, but the average is 4.6 minutes. The longest 10% hold 69% of the waiting time.</li>
-<li>My replies are faster. They take between 1.9 and 3.1 minutes on average. The logs do not show when I start to read, so I can only give a range.</li>
-<li>Context switching is hard to measure. A reply after a switch takes about 17 seconds longer, but the 95% range goes from 1 to 33 seconds, and other ways to calculate it give between −8 and 28 seconds. With about three open threads, 17 seconds means a {c} of about 6 seconds, so I use this value and also try others.</li>
-</ol>
+<h3>Bad months give the same answer</h3>
+<p>Fig. 7 shows the value per hour of all the simulated months. For each task size, the limit with the best average also has the best bad months. It is 3 for large tasks. For small tasks it is 4, and 3 is less than 1% behind.</p>
 
 <figure class="wide">
-<figcaption><span class="no-label">Fig. 7</span><span class="fig-title">My measured times, and what the model says about them</span><span class="how">The first three charts show the measurements. The last chart runs the simulation with random draws from them.</span></figcaption>
+<figcaption><span class="no-label">Fig. 7</span><span class="fig-title">100,000 months for each limit</span><span class="how">Each hill shows how often a month reaches a value. The orange part is the worst 5% of the months. The two numbers on the right are the average and the value that 95% of the months exceed.</span></figcaption>
+<div class="legend" id="f7-legend"></div>
 <div class="panels">
-<div class="panel"><h4>How long an agent runs</h4><p class="sub" id="f7a-sub"></p><div class="controls" id="f7a-controls"></div><div class="legend" id="f7a-legend"></div><div class="plot"><svg id="f7a" tabindex="0" role="img" aria-label="Distribution of agent run length"></svg></div></div>
-<div class="panel"><h4>How long I need for a reply</h4><p class="sub">Both groups have the same mix of text length and open threads. After 15 minutes I was probably away, so I do not count those replies.</p><div class="legend" id="f7b-legend"></div><div class="plot"><svg id="f7b" tabindex="0" role="img" aria-label="Distribution of reply time in the same thread and after a switch"></svg></div></div>
-<div class="panel"><h4>What a context switch adds</h4><p class="sub">I sort both groups from the fastest reply to the slowest and compare the same positions. The band is the 95% range.</p><div class="plot"><svg id="f7c" tabindex="0" role="img" aria-label="Extra reply time after a switch, by position in the distribution"></svg></div></div>
-<div class="panel"><h4>What the model says for me</h4><div class="controls" id="f7d-controls"></div><div class="legend" id="f7d-legend"></div><div class="plot"><svg id="f7d" tabindex="0" role="img" aria-label="Share of the best result by limit on open threads, with my measured times"></svg></div></div>
+<div class="panel"><h4>Large tasks, limits 1 to 6</h4><div class="plot"><svg id="f7a" role="img" aria-label="Distribution of value per hour over months, large tasks"></svg></div></div>
+<div class="panel"><h4>Small tasks, limits 1 to 6</h4><div class="plot"><svg id="f7b" role="img" aria-label="Distribution of value per hour over months, small tasks"></svg></div></div>
 </div>
 <details class="data" id="f7-data"></details>
 </figure>
 
-<p>With {c} at 6 seconds, 3 threads reach 88% to 95% of the best value per hour, and a limit of 4 reaches at least 97%. On goal 2, 3 threads reach 98% to 100% of the best score. So 3 is a good limit for me, but it is not the top one for goal 1.</p>
-<p>The logs also show the habit that costs the most in Section 5. I opened 180 threads after the first one. In 49% to 67% of the cases, another result already waited for me at that moment. The share depends on how long I count a result as waiting.</p>
-
-<h2>7. Data from other developers</h2>
-<p>My logs show only one person. To see if other people get a different number, I repeated the calculation with public data.</p>
-
-<h3>Where the data comes from</h3>
-<p>The dataset is called <a href="https://github.com/uw-syfi/TraceLab">TraceLab</a>, and researchers from three universities published it in 2026. It holds 4,265 sessions in which 43 developers used Claude Code and Codex for their own daily work. The authors removed the message texts but kept the time stamps, so I can measure the same two times as in my own logs.</p>
-<p>I treat one session as one thread. An agent run goes from a message of the developer to the last output of the agent, and a reply goes from that output to the next message. I leave out replies that take more than 15 minutes, because the developer was probably away. I also leave out replies after a switch to another thread. Only 27 of the 43 developers have enough data for this, which means at least 100 agent runs and 50 replies.</p>
-
-<h3>How one developer becomes one dot</h3>
-<p>For each developer, the simulation draws agent runs and replies from that person’s own measured times. The tasks are large. I did not measure context switching for these people, so I use the value from my own logs, {c} = 6 seconds. Then I try every limit from 1 to 16.</p>
-<p>The first chart in Fig. 8 shows one example. I number the developers by the length of their agent runs compared with their replies, so number 14 of 27 is in the middle. This developer’s agent runs take 2.3 minutes and the replies take 1.6 minutes on average. Two threads give about 86% of the best value per hour, and three threads give about 99%. After that, the value changes by less than 5%, so the exact best limit says little. I look for the smallest limit that gives at least 95% of the best value, and I call it the limit that the developer needs. For this developer it is 3.</p>
+<h2>6. My own data</h2>
+<div class="short"><p>In short: my real times are much shorter than the example, but their ratio is similar. The best limit for me is about 4, and this depends partly on my assumption about extra rounds.</p></div>
+<p>I applied the model to one month of my own logs from three coding agents, from November 25 to December 23, 2026. The logs hold 2,001 agent runs in 181 threads. I used the time stamps and the message lengths, not the text. My real times differ from the example in three ways.</p>
+<ol>
+<li>Agent runs are shorter, and they have a long tail. Half of them end within 53 seconds, but the average is 4.6 minutes. The longest 10% hold 69% of the waiting time.</li>
+<li>My replies are faster. They take between 1.9 and 3.1 minutes on average. The logs do not show when I start to read, so I can only give a range.</li>
+<li>Context switching is hard to measure. A reply after a switch takes about 17 seconds longer, but the 95% range goes from 1 to 33 seconds, and other ways to calculate it give between −8 and 28 seconds. With about three open threads, 17 seconds means a {c} of about 6 seconds, so I start with this value and test others below.</li>
+</ol>
 
 <figure class="wide">
-<figcaption><span class="no-label">Fig. 8</span><span class="fig-title">How many threads do 27 other developers need?</span><span class="how">The first chart shows one developer. The first limit that reaches the dashed line is the limit that this person needs. The second chart shows this number for all 27 developers. Click a dot to see its curve in the first chart.</span></figcaption>
+<figcaption><span class="no-label">Fig. 8</span><span class="fig-title">My measured times</span><span class="how">Three charts show the measurements. The last one compares them with my example.</span></figcaption>
 <div class="panels">
-<div class="panel"><h4>One developer</h4><p class="sub" id="f8a-sub"></p><div class="plot"><svg id="f8a" tabindex="0" role="img" aria-label="Share of the best value per hour by limit on open threads, for the selected developer"></svg></div></div>
-<div class="panel"><h4>All 27 developers, and me</h4><p class="sub">Further right means longer agent runs compared with the replies. The bars count the developers at each limit.</p><div class="legend" id="f8b-legend"></div><div class="plot"><svg id="f8b" tabindex="0" role="img" aria-label="Limit that each developer needs against the ratio of agent run to reply. Use the arrow keys to select a developer."></svg></div></div>
+<div class="panel"><h4>How long an agent runs</h4><p class="sub" id="f8a-sub"></p><div class="controls" id="f8a-controls"></div><div class="legend" id="f8a-legend"></div><div class="plot"><svg id="f8a" tabindex="0" role="img" aria-label="Distribution of agent run length"></svg></div></div>
+<div class="panel"><h4>How long I need for a reply</h4><p class="sub">Both groups have the same mix of text length and open threads. After 15 minutes I was probably away, so I do not count those replies.</p><div class="legend" id="f8b-legend"></div><div class="plot"><svg id="f8b" tabindex="0" role="img" aria-label="Distribution of reply time in the same thread and after a switch"></svg></div></div>
+<div class="panel"><h4>What a context switch adds</h4><p class="sub">I sort both groups from the fastest reply to the slowest and compare the same positions. The band is the 95% range.</p><div class="plot"><svg id="f8c" tabindex="0" role="img" aria-label="Extra reply time after a switch, by position in the distribution"></svg></div></div>
+<div class="panel"><h4>My example and my logs</h4><p class="sub">The same times twice. On the right, everything is divided by my reply. The light parts show the range of my two estimates.</p><div class="legend" id="f8d-legend"></div><div class="plot"><svg id="f8d" role="img" aria-label="Agent run and reply in the example and in my logs, in minutes and divided by the reply. The ratio is 2.1 in the example and 1.5 to 2.4 in my logs."></svg></div></div>
 </div>
 <details class="data" id="f8-data"></details>
 </figure>
 
+<h3>Different minutes, a similar ratio</h3>
+<p>My real minutes are far from my example. The agent runs are about 3 times shorter, my replies are 2 to 4 times shorter, and a switch is about 10 times cheaper. But the ratio is similar. It is 2.1 in the example and between 1.5 and 2.4 in my logs, so the simple rule gives 4 for the example and 3 or 4 for me.</p>
+
+<h3>What the model says for me</h3>
+<p>For Fig. 9, the simulation draws random times from my logs. With {c} at 6 seconds and 10% or 20% extra rounds, 4 is the best limit in all my cases: short or long replies, large or small tasks. With 3 threads, I reach 90% to 96% of that value. On goal 2, the limits 3 and 4 are within about 2% of each other. Without extra rounds, the best limit is between 4 and 6, but with 4 threads I still reach at least 97% of the best value.</p>
+
+<figure class="wide">
+<figcaption><span class="no-label">Fig. 9</span><span class="fig-title">The best limit for my own times</span><span class="how">The first chart shows the value of each limit if one switch costs about 17 seconds. The second chart shows the best limit if this measurement is wrong.</span></figcaption>
+<div class="panels">
+<div class="panel"><h4>What each limit gives</h4><p class="sub">Up to four threads, the three lines are the same.</p><div class="controls" id="f9a-controls"></div><div class="legend" id="f9a-legend"></div><div class="plot"><svg id="f9a" tabindex="0" role="img" aria-label="Useful rounds per hour by limit on open threads, without extra rounds and with 10% and 20%"></svg></div></div>
+<div class="panel"><h4>What if the switching cost is wrong?</h4><p class="sub">Each bar covers four cases: short or long replies, large or small tasks. The cost is for one switch with three open threads.</p><div class="legend" id="f9b-legend"></div><div class="plot"><svg id="f9b" tabindex="0" role="img" aria-label="Best limit for each switching cost from 0 to 33 seconds, without extra rounds and with 10%"></svg></div></div>
+</div>
+<details class="data" id="f9-data"></details>
+</figure>
+
+<h3>If the switching cost is wrong</h3>
+<p>The switching cost is my weakest measurement, so I repeated the calculation with seven values from 0 to 33 seconds for one switch. Without extra rounds, the answer depends on this value, and the best limit goes from 4 up to 10. With 10% extra rounds, it is 4 in 22 of the 28 cases and 5 in the other 6. With 20%, it is always 4.</p>
+<p>This stability has a price. The 4 now comes partly from my assumption that the extra rounds start after four threads. If they start after five, the best limit is 5 in most cases. So my logs do not prove that four is special.</p>
+
+<h3>A habit that costs me</h3>
+<p>The logs also show the habit that costs the most in Section 5. I opened 180 threads after the first one. In 49% to 67% of the cases, another result already waited for me at that moment. The share depends on how long I count a result as waiting.</p>
+
+<h2>7. Data from other developers</h2>
+<div class="short"><p>In short: 3 or 4 is also the best limit for most of 44 other developers. A few of them have very long agent runs, and for them it is higher.</p></div>
+<p>My logs show only one person. To see if other people get a different number, I repeated the calculation with public data from 44 developers.</p>
+
+<h3>Where the data comes from</h3>
+<p>27 of the developers come from <a href="https://github.com/uw-syfi/TraceLab">TraceLab</a>, a dataset that researchers from three universities published in 2026. It covers the daily work of people who use Claude Code and Codex, and it has time stamps but no message texts. The other 17 published their own sessions on Hugging Face, a website for sharing data. From these sessions I use only the time stamps, and whether a person or an agent wrote each message.</p>
+<details class="how-count"><summary>How I count runs and replies</summary>
+<p>I treat one session as one thread. An agent run goes from a message of the developer to the last output of the agent, and a reply goes from that output to the next message. A silence inside a run counts for at most 15 minutes, because the agent probably did not work during that time. I leave out replies that take more than 15 minutes, and replies after a switch to another thread. I also leave out collections that do not look like one person at work, for example automatic test runs. Each of the 44 developers has at least 100 agent runs and 50 replies.</p>
+</details>
+
+<h3>How to read the chart</h3>
+<p>Each full dot in Fig. 10 is one developer. Its position from left to right is the ratio, so it shows how long the agent runs compared with the person’s own reply. Its height is the best limit, which the simulation finds with the times of that person. If the best limit is different without extra rounds, an empty dot shows it. I did not measure context switching for these people, so I use the value from my own logs, {c} = 6 seconds. The tasks are large.</p>
+
+<figure class="wide">
+<figcaption><span class="no-label">Fig. 10</span><span class="fig-title">The best limit for 44 other developers</span><span class="how">The light band is the simple rule. If dots overlap, I move them a little up or down. <span id="f10-bars">The bars on the right count the developers at each limit.</span></span></figcaption>
+<div class="controls" id="f10-controls"></div>
+<div class="legend" id="f10-legend"></div>
+<div class="plot"><svg id="f10" tabindex="0" role="img" aria-label="Best limit of each developer against the ratio of agent run to reply, without and with extra rounds. Use the arrow keys to move from one developer to the next."></svg></div>
+<details class="data" id="f10-data"></details>
+</figure>
+
 <h3>What the chart shows</h3>
-<p>The number grows when the agent runs get longer compared with the replies, as the formula says. More than half of the developers need a limit of 3 or less, and 24 of the 27 need between 2 and 6. The three developers with the longest agent runs need 7, 8 and 13. By the same measure, I need 4. So about three is a common answer, but it is not the answer for everyone.</p>
-<p>The dashed line in the second chart is the formula from Section 4, and almost all dots lie a little above it. One reason is that I can open only whole threads. The other reason is that real times are random. If I replace the times of each person with their averages, more than half of the developers need one or two threads fewer.</p>
-<p>The chart has two weak points. The authors write that the data comes from their own daily use, so the results may not fit other organizations. The chart also shows what the model suggests, not what these developers do. In practice, half of them keep about 1.1 threads or fewer open on average, if a thread counts as open between two messages that are at most two hours apart. The data does not show why.</p>
+<p>The best limit grows with the ratio, as the formula says. The middle ratio is 1.2, and half of the developers are between 0.8 and 1.9. So most of them have a lower ratio than I have, and 3 or 4 is a common answer for them. It is the best limit for 27 of the 44 without extra rounds, for 33 with 10% and for 39 with 20%.</p>
+<p>The simple rule is close to the best limit. With 10% extra rounds, it is at most one thread away for 41 of the 44 developers, and it reaches about 99% of their best value on average. It is too low for people whose agents run very long compared with their replies. Seven developers have a ratio of almost 4 or more. Without extra rounds, 6 to 9 threads are best for them, and with 10% it is 5 to 7.</p>
+<p>The chart has some weak points. The ratio depends on how I count. If I count all the silences inside the runs in full, the middle ratio is 1.8. Then 3 or 4 is best for only 19 developers without extra rounds, for 27 with 10% and for 38 with 20%. People who publish their logs may also work differently from others. And the chart shows what the model suggests, not what these developers do.</p>
 
 <h2>8. Earlier work</h2>
-<p>People studied parts of this question long before AI agents. The base of my formula, {1 + A/T}, comes from a paper of 2003 about the “fan-out” of a robot operator, and later papers added waiting times and switching costs to it. So the shape of the formula is not new. What I add is a simple switching cost inside the formula, two clear goals, and a test with random times and real logs. I did not find a paper with exactly this setting, but I may have missed one.</p>
+<p>People studied parts of this question long before AI agents. The base of my formula, {1 + A/T}, comes from a paper of 2003 about the “fan-out” of a robot operator, and later papers added waiting times and switching costs to it. So the shape of the formula is not new, and my simple rule only adds a spare thread to it. What I add is a simple switching cost inside the formula, extra rounds for too many threads, two clear goals, and a test with random times and real logs. I did not find a paper with exactly this setting, but I may have missed one.</p>
 [[papers]]
 <h3>What I take from these papers</h3>
 <p>These ideas help me the most:</p>
 <ul>
 <li>The order comes before the number. If I open a new thread only when no result waits, the number of open threads limits itself. A paper about doctors and a paper about judges also put old work first, each under its own conditions.</li>
 <li>Fewer rounds help more than faster replies. The paper about case managers shows this for waiting times. In my model with 3 threads, 20% fewer rounds per task give 25% to 28% more value per hour, if the other rounds stay the same. Replies that take 20% less time give 12% to 18%.</li>
-<li>Careful reading needs time too. In the model of one paper, reviewers read less when their time is scarce. My model leaves this out.</li>
+<li>Careful reading needs time too. In the model of one paper, reviewers read less when their time is scarce. The extra rounds in my model are a simple version of this idea.</li>
 <li>An agent does not always have to stop when it needs me. If it asks early and continues with another part of the task, it loses less time. This idea comes from <a href="https://arxiv.org/abs/2610.41129">When Should AI Agents Ask?</a>, which is not in the table.</li>
 <li>The largest number that I can handle is not always the best one. Two papers give an example in which a lower number works better.</li>
 <li>A switch costs less at a natural break, so it can help to finish a step before I move to another thread.</li>
@@ -224,24 +271,27 @@
 </ul>
 
 <h2>9. Summary</h2>
-<p>For my times, three is a good number of open threads. It is a starting point and not a law of nature.</p>
+<p>For my times, three to four is a good number of open threads. It is a starting point and not a law of nature.</p>
 <div class="card">
-<p class="big"><b>3</b><span>open threads, as a default</span></p>
+<p class="big"><b>ratio + 2</b><span>open threads, but not more than 4</span></p>
 <ol class="rules">
 <li>If a result waits, answer it before you open anything new.</li>
-<li>If nothing waits and fewer than 3 threads are open, open a new one.</li>
-<li>If 3 agents are running, rest.</li>
+<li>If nothing waits and the limit is not reached, open a new thread.</li>
+<li>Otherwise, rest.</li>
 </ol>
 </div>
-<p>Two threads fit a calmer day, or agent runs that are shorter than one reply. Four or more threads fit agent runs that are longer than about three replies, or a very low switching cost. The first rule is probably the most useful one for me, because the simulation loses the most value when I open threads and leave results waiting.</p>
+<p>The ratio is the average agent run divided by the average reply. The first rule is probably the most useful one for me, because the simulation loses the most value when I open threads and leave results waiting.</p>
+<p>One thread less fits a calmer day. With my own times, 3 threads instead of 4 cost 4% to 10% of the value, and they save 29% to 44% of the switching time.</p>
+<p>Two results point to a similar number without my assumption about extra rounds. The best limit is 3 or 4 for 27 of the 44 other developers. And in <a href="https://arxiv.org/abs/2609.33113">one interview study</a>, 8 of 14 experienced developers usually run 3 sessions at once. But a habit is not a proof.</p>
 <p>Some parts are still open.</p>
 <ul>
-<li>The model has no mistakes, no rework and no tiredness. If I read less carefully when many threads are open, the best number is probably lower.</li>
-<li>The switching cost is the weakest number. I assume that it grows in a straight line with the number of threads, and my logs cannot confirm this.</li>
-<li>The logs give the model real times. They do not prove that I finish more work with 3 threads. Only a real experiment can show that.</li>
+<li>The limit of four rests on my assumption about extra rounds. If my replies get worse earlier or later than that, the limit moves too.</li>
+<li>I assume that the switching cost grows in a straight line with the number of threads, and my logs cannot show if this is true.</li>
+<li>The model has no tiredness. If I get slower during a long day, the best number is probably lower.</li>
+<li>The logs give the model real times. They do not prove that I finish more work with 4 threads. Only a real experiment can show that.</li>
 </ul>
 </article>
 <footer>
-<p>Data: the public trace dataset of <a href="https://github.com/uw-syfi/TraceLab">TraceLab</a> (CC BY 4.0). My own logs appear here only as counts, averages and shares. In Fig. 3 to 6, a month and an hour are working time, and the value is scaled so that one round is worth 1 on average.</p>
+<p>Data: the public trace dataset of <a href="https://github.com/uw-syfi/TraceLab">TraceLab</a> (CC BY 4.0), and sessions that 17 people published on Hugging Face. Other people appear here without names. My own logs appear only as counts, averages and shares. In Fig. 4 to 7, a month and an hour are working time, and the value is scaled so that one useful round is worth 1 on average.</p>
 </footer>
 </main>

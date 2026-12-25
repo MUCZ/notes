@@ -19,8 +19,10 @@ p,ul,ol{margin:0 0 16px}
 li{margin:0 0 6px}
 a{color:var(--accent);text-underline-offset:2px}
 .lead{font-size:18px;line-height:1.7}
-.short{margin:20px 0 0;padding:14px 18px;border-radius:12px;background:#f1f5fa;color:#2b3f55}
-.var{line-height:1;font-family:"STIX Two Math","Cambria Math",Georgia,"Times New Roman",serif;font-style:italic;font-size:1.05em}
+.short{margin:16px 0 20px;padding:14px 18px;border-radius:12px;background:#f1f5fa;color:#2b3f55}
+.short p{margin:0 0 10px}.short p:last-child{margin:0}
+.how-count{margin:0 0 16px}.how-count summary{cursor:pointer;color:var(--muted);font-size:14.5px;width:max-content}.how-count p{margin:8px 0 0;font-size:15px;color:#3f3f46}
+.var{line-height:1;white-space:nowrap;font-family:"STIX Two Math","Cambria Math",Georgia,"Times New Roman",serif;font-style:italic;font-size:1.05em}
 .var i{font-style:normal}
 
 /* small tables inside the text */
@@ -29,6 +31,7 @@ a{color:var(--accent);text-underline-offset:2px}
 .plain th,.plain td{padding:8px 14px 8px 0;border-bottom:1px solid var(--border);vertical-align:top}
 .plain td:last-child,.plain th:last-child{padding-right:0}
 .plain .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.plain.bound td,.plain.bound th{padding-block:9px}.plain.bound .num{text-align:right;color:var(--text)}.plain.bound th.num{color:var(--subtle)}
 .yes{color:#1f7a61}.no{color:#a5542a}
 tr.pick td{background:#f1f5fa}
 tr.pick td:first-child{box-shadow:-10px 0 0 #f1f5fa}tr.pick td:last-child{box-shadow:10px 0 0 #f1f5fa}
@@ -78,7 +81,7 @@ svg text.on{fill:#fff;font-weight:600;font-size:11px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{display:inline-block;width:14px;height:10px;border-radius:3px;flex:none}
 .legend i.line{height:3px;border-radius:2px}.legend i.dash{height:0;border-top:2px dashed;border-radius:0}.legend i.dot{width:9px;height:9px;border-radius:50%}
-.legend i.thin{height:3px}
+.legend i.thin{height:3px}.legend i.ring{box-shadow:inset 0 0 0 1.6px var(--agent)}
 #tip{position:absolute;z-index:5;pointer-events:none;display:none;min-width:120px;padding:8px 11px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 16px rgba(24,24,27,.08);font-size:12.5px;line-height:1.5;color:var(--text);white-space:nowrap}
 #tip strong{display:block;font-weight:600;margin-bottom:2px}
 #tip div{display:flex;align-items:center;gap:7px}#tip div i{width:11px;height:3px;border-radius:2px;flex:none}

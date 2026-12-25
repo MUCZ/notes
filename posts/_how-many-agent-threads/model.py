@@ -1,5 +1,7 @@
 """Python side of the engine. `simulate` returns one row per window: value per hour (one round is worth 1 on average),
-switching minutes per hour, reply minutes per hour, rounds per hour, minutes a result waits, open threads per reply."""
+switching minutes per hour, reply minutes per hour, rounds per hour, minutes a result waits, open threads per reply, useful replies per hour.
+The last number is the value per hour without the noise of the task values, because one planned round is worth 1.
+q and limit are the quality coefficient: above limit open threads, each further thread adds the share q to the rounds that a task needs."""
 import ctypes as ct,os,subprocess
 from concurrent.futures import ThreadPoolExecutor
 from math import sqrt
@@ -8,15 +10,15 @@ HERE=os.path.dirname(os.path.abspath(__file__));LIB=os.path.join(HERE,"engine_fi
 if not os.path.exists(LIB) or os.path.getmtime(LIB)<os.path.getmtime(SRC):
     subprocess.run(["c++","-O3","-std=c++17","-shared","-fPIC",SRC,"-o",LIB],check=True)
 F=ct.CDLL(LIB).run;F.restype=None
-F.argtypes=[ct.c_double]*4+[ct.c_int]*6+[ct.c_void_p,ct.c_int]*2+[ct.c_double]*2+[ct.c_long,ct.c_ulonglong,ct.c_void_p]
+F.argtypes=[ct.c_double]*4+[ct.c_int]*6+[ct.c_void_p,ct.c_int]*2+[ct.c_double]*2+[ct.c_long,ct.c_ulonglong,ct.c_double,ct.c_int,ct.c_void_p]
 SIZE={"small":(3,5),"large":(30,50)};POOL=ThreadPoolExecutor(9)
 
-def simulate(A,T,c,size,cap,hours=240.,windows=1,warm=240.,sd=.5,eager=0,openpay=0,newest=0,As=None,Ts=None,seed=1):
-    lo,hi=SIZE.get(size,size);x=np.empty((windows,6));p=lambda v:(None,0) if v is None else (v.ctypes.data,len(v))
+def simulate(A,T,c,size,cap,hours=240.,windows=1,warm=240.,sd=.5,eager=0,openpay=0,newest=0,As=None,Ts=None,seed=1,q=0.,limit=4):
+    lo,hi=SIZE.get(size,size);x=np.empty((windows,7));p=lambda v:(None,0) if v is None else (v.ctypes.data,len(v))
     As,Ts=(None if v is None else np.ascontiguousarray(v,float) for v in (As,Ts))
-    F(A,T,c,sd,lo,hi,cap,eager,openpay,newest,*p(As),*p(Ts),60*warm,60*hours,windows,seed,x.ctypes.data)
+    F(A,T,c,sd,lo,hi,cap,eager,openpay,newest,*p(As),*p(Ts),60*warm,60*hours,windows,seed,q,limit,x.ctypes.data)
     n=np.maximum(x[:,3],1);k=.5*(lo+hi)
-    return np.column_stack([k*x[:,0]/hours,x[:,1]/hours,x[:,2]/hours,x[:,3]/hours,x[:,4]/n,x[:,5]/n])
+    return np.column_stack([k*x[:,0]/hours,x[:,1]/hours,x[:,2]/hours,x[:,3]/hours,x[:,4]/n,x[:,5]/n,x[:,6]/hours])
 
 def many(jobs,f=lambda x:x.mean(0)):
     """jobs: dicts of keyword arguments. Runs them on all cores, keeps f of each."""

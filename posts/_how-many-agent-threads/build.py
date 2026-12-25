@@ -24,11 +24,14 @@ def papers():
             o.append(f'<tr><td><span class="name"><a href="{url}">{html.escape(title)}</a></span><span class="by">{by}</span></td>'+"".join(f'<td data-l="{l}">{mark(x)}</td>' for l,x in zip(L[1:],cells))+"</tr>")
     return "".join(o)+"</tbody></table></div>"
 def data():
-    H=res("habit");M=res("months")["sizes"];G=res("grid");S=res("surface");R=res("real")
+    H=res("habit");M=res("months")["sizes"];G=res("grid");S=res("surface");R=res("real");O=res("mine");P=res("others")["main"]
     keep=lambda d:{**{k:round(d[k],3) for k in ("mean","worst","top","switch","wait")},"cap":int(d["cap"]),"hist":[round(v) for v in d["hist"]]}
-    return dict(habit={k:[[round(x,3) for x in r] for r in H[k]] for k in H if k.split("|")[1] in("answer","open")},months=dict(bin=.04,sizes={s:[keep(d) for d in M[s]] for s in M}),
-        grid=dict(a=G["a"],c=G["c"],**{s:{k:G[s][k] for k in ("loss3","best","rule")} for s in ("large","small")}),surface=S,real={**R,"dev":[{k:d[k] for k in ("A","T","open","n","large")} for d in R["dev"]]})
-body=mark(read("body.html"));body=re.sub(r"\[\[(\w+)\]\]",lambda m:papers() if m.group(1)=="papers" else f'<math display="block">{row(EQ[m.group(1)])}</math>',body)
+    low=[j for j,c in enumerate(G["c"]) if c<=.301]   # the map stops at a switching cost of 30% of a reply per open thread
+    cut=lambda t:[[r[j] for j in low] for r in t]
+    return dict(habit={k:[[round(x,3) for x in r] for r in H[k]] for k in H},months=dict(bin=.04,sizes={s:[keep(d) for d in M[s]] for s in M}),
+        grid=dict(a=G["a"],c=[G["c"][j] for j in low],**{q:{k:cut(G["large|"+q][k]) for k in ("rule","3","best")} for q in ("0","0.1","0.2")}),
+        surface=S,real={k:R[k] for k in ("edges","A","T","C")},mine=O,others=P)
+body=mark(re.sub(r"\} = (?=\d)","}&nbsp;=&nbsp;",read("body.html")));body=re.sub(r"\[\[(\w+)\]\]",lambda m:papers() if m.group(1)=="papers" else f'<math display="block">{row(EQ[m.group(1)])}</math>',body)
 page=f"""<!DOCTYPE html>
 <html lang="en">
 <head>

@@ -4,7 +4,9 @@
 //   2. nothing is back and fewer than `cap` threads are open: open a new one (a normal reply, no switching unless openpay)
 //   3. otherwise rest until the next result
 // `eager` swaps 1 and 2: fill up to the cap first, then answer.
-// A task ends after K replies and then pays its value. The last reply starts no agent run.
+// A task ends after K useful replies and then pays its value. The last reply starts no agent run.
+// Quality coefficient: with n open threads and n > limit, a task needs 1 + q (n - limit) times as many replies.
+// So each reply is useful only with probability 1 / that number. With n <= limit nothing changes.
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -30,15 +32,16 @@ struct Rng {
 };
 struct Thread { long id; int left; double value, ready; };
 
-// out: per window: value, switching minutes, reply minutes, rounds, minutes that results waited, open threads summed over rounds
+// out: per window: value, switching minutes, reply minutes, rounds, minutes that results waited, open threads summed over rounds, useful replies
 extern "C" void run(double A, double T, double c, double sd, int klo, int khi, int cap, int eager, int openpay, int newest,
                     const double* as, int na, const double* ts, int nt, double warm, double window, long windows,
-                    unsigned long long seed, double* out) {
+                    unsigned long long seed, double q, int limit, double* out) {
+  uniform_real_distribution<double> U(0, 1);
   Rng g(seed);
   vector<Thread> open;
   double t = 0, end = warm + window * windows;
   long last = -1, id = 0;
-  fill(out, out + 6 * windows, 0.);
+  fill(out, out + 7 * windows, 0.);
   while (true) {
     int b = -1;
     for (int i = 0; i < (int)open.size(); i++)
@@ -62,10 +65,12 @@ extern "C" void run(double A, double T, double c, double sd, int klo, int khi, i
     if (t >= end) return;
     last = open[b].id;
     double won = 0;
-    if (--open[b].left == 0) { won = open[b].value; open.erase(open.begin() + b); }
+    int useful = n <= limit || U(g.e) * (1 + q * (n - limit)) < 1;
+    open[b].left -= useful;
+    if (open[b].left == 0) { won = open[b].value; open.erase(open.begin() + b); }
     else open[b].ready = t + (na ? g.pick(as, na) : A * g.noise(sd));
     if (t < warm) continue;
-    double* o = out + 6 * (long)((t - warm) / window);
-    o[0] += won; o[1] += sw; o[2] += reply; o[3] += 1; o[4] += queued; o[5] += n;
+    double* o = out + 7 * (long)((t - warm) / window);
+    o[0] += won; o[1] += sw; o[2] += reply; o[3] += 1; o[4] += queued; o[5] += n; o[6] += useful;
   }
 }
