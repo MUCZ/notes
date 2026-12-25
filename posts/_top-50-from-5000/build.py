@@ -24,7 +24,6 @@ def main() -> None:
 <title>How do I find my top 50 out of 5,000?</title>
 <meta name="description" content="Suppose you have 5,000 items and want to find your 50 favorites with only your own feedback. Some of your answers are wrong. This note compares how much different methods find in a given time.">
 <meta name="date" content="2026-12-25">
-<meta name="status" content="checkpoint">
 <meta name="tags" content="ranking, feedback, simulation">
 <style>
 {css}
@@ -34,7 +33,7 @@ def main() -> None:
 <main>
 <nav class="back"><a href="../">&larr; Notes</a></nav>
 <header>
-<div class="meta"><span>2026-12-25</span><span class="badge">Checkpoint</span></div>
+<div class="meta"><span>2026-12-25</span></div>
 <h1>How do I find my top 50 out of 5,000?</h1>
 </header>
 <article>

@@ -12,7 +12,6 @@ nav.back a{color:var(--subtle);text-decoration:none}
 nav.back a:hover{color:var(--text)}
 header{padding-bottom:24px;margin-bottom:32px;border-bottom:1px solid var(--border)}
 .meta{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--subtle);margin-bottom:12px}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;background:#eff6ff;color:#1d4ed8}
 h1{margin:0;font-size:32px;line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
 h2{margin:56px 0 12px;font-size:22px;letter-spacing:-.01em;line-height:1.35}
 h3{margin:32px 0 8px;font-size:16.5px;letter-spacing:-.005em;line-height:1.45}
