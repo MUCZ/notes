@@ -52,6 +52,7 @@ function makeLegend(target, items) {
   items.forEach(it => {
     const sp = htmlEl("span");
     const sw = htmlEl("i", it.kind || "");
+    if (it.tag) sw.textContent = it.tag;
     if (it.kind === "dash") sw.style.borderTopColor = it.color;
     else sw.style.background = it.color;
     sp.appendChild(sw);
@@ -182,15 +183,18 @@ const SPEED = DATA.speed;
 const minutes = (r, s) => r.sec.reduce((a, v, i) => a + v * SPEED[s][i], 0) / 60;
 const KIND = {
   two8: { label: "Previews, then focus", color: C.teal, kind: "line" },
-  two4: { label: "The same with groups of 4", color: C.teal, kind: "dash", dash: "5 4" },
   direct8: { label: "Focus without previews", color: C.blue, kind: "line" },
   knock: { label: "Knockout of all photos", color: C.orange, kind: "dia" },
   preknock: { label: "Previews, then knockout", color: C.orange, kind: "diah" },
-  preview: { label: "Previews only", color: C.ref, kind: "sq" }
+  preview: { label: "Previews only", color: C.ref, kind: "sq" },
+  single: { label: "One full look at each photo", color: C.slate, kind: "tag", tag: "A" },
+  twice: { label: "Knockout, two wins needed", color: C.slate, kind: "tag", tag: "B" },
+  second: { label: "Second preview, then focus", color: C.slate, kind: "tag", tag: "C" }
 };
 const methodName = r => ({
-  two8: "Previews, then focus", two4: "Previews, then focus in groups of 4", direct8: "Focus without previews",
-  knock: "Knockout, 1 of " + r.par, preknock: "Previews, then knockout, 1 of 4", preview: "Previews only"
+  two8: "Previews, then focus", direct8: "Focus without previews",
+  knock: "Knockout, 1 of " + r.par, preknock: "Previews, then knockout, 1 of 4", preview: "Previews only",
+  single: "One full look at each photo, yes or no", twice: "Knockout, 1 of 8, two wins needed", second: "Second preview for dropped photos, then focus"
 })[r.kind];
 function fig2() {
   let noise = "medium", speed = "fast";
@@ -200,20 +204,21 @@ function fig2() {
   makeLegend("f2-legend", Object.values(KIND));
   function draw() {
     const rows = DATA.scatter[noise].filter(r => KIND[r.kind] && r.par <= (r.kind === "preknock" ? 1000 : 240));
-    const svg = $("f2"), p = frame(svg, { W: 940, H: 470, m: { l: 46, r: 20, t: 26, b: 44 }, x: [30, 370], y: [0, 100], yt: [0, 20, 40, 60, 80, 100], xt: [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360], xl: "Your time in minutes", yl: "Share of the true top 50 that you find" });
+    const svg = $("f2"), p = frame(svg, { W: 940, H: 470, m: { l: 46, r: 20, t: 26, b: 44 }, x: [30, 400], y: [0, 100], yt: [0, 20, 40, 60, 80, 100], xt: [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390], xl: "Your time in minutes", yl: "Share of the true top 50 that you find" });
     rows.forEach(r => {
       const t = ["fast", "all", "big"].map(s => minutes(r, s)), y = p.y(r.acc);
       svg.appendChild(el("line", { x1: p.x(Math.min(...t)), x2: p.x(Math.max(...t)), y1: y, y2: y, stroke: KIND[r.kind].color, "stroke-width": 1.5, opacity: 0.28 }));
     });
-    ["two4", "direct8", "two8"].forEach(k => {
+    ["direct8", "two8"].forEach(k => {
       const rs = rows.filter(r => r.kind === k).sort((a, b) => a.par - b.par);
-      line(svg, rs.map(r => [p.x(minutes(r, speed)), p.y(r.acc)]), KIND[k].color, KIND[k].dash ? { "stroke-dasharray": KIND[k].dash } : {});
+      line(svg, rs.map(r => [p.x(minutes(r, speed)), p.y(r.acc)]), KIND[k].color);
     });
     rows.forEach(r => {
       const x = p.x(minutes(r, speed)), y = p.y(r.acc), k = KIND[r.kind]; let n;
       if (k.kind === "dia" || k.kind === "diah") n = svg.appendChild(el("path", { d: `M${x},${y - 6.5}L${x + 6.5},${y}L${x},${y + 6.5}L${x - 6.5},${y}Z`, fill: k.kind === "dia" ? k.color : "#fff", stroke: k.kind === "dia" ? "#fff" : k.color, "stroke-width": k.kind === "dia" ? 1.5 : 2 }));
       else if (k.kind === "sq") n = svg.appendChild(el("rect", { x: x - 5, y: y - 5, width: 10, height: 10, rx: 1.5, fill: k.color, stroke: "#fff", "stroke-width": 1.5 }));
-      else n = dot(svg, x, y, r.kind === "two4" ? "#fff" : k.color, r.kind === "two4" ? { r: 3.6, stroke: k.color, "stroke-width": 1.8 } : {});
+      else if (k.kind === "tag") { svg.appendChild(el("circle", { cx: x, cy: y, r: 8, fill: "#6f6e66", stroke: "#fff", "stroke-width": 1.5 })); svg.appendChild(el("text", { x, y: y + 3.8, "text-anchor": "middle", class: "on" }, k.tag)); }
+      else n = dot(svg, x, y, k.color);
       const t = svg.appendChild(el("circle", { cx: x, cy: y, r: 11, fill: "transparent", style: "cursor:pointer" }));
       hover(t, methodName(r), [
         { label: "Finds:", value: fmt1(r.acc) + "%", color: k.color }, { label: "8 of 10 runs:", value: r.p10 + "% to " + r.p90 + "%" },

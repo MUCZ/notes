@@ -37,3 +37,11 @@ if kind == "knock":                     # knockouts that return more or fewer th
         for D in (4, 8, 16):
             line(f"knock-{F}-{D}-5000", "knockout", "medium", 5000, D, 0, F)
             for M in (400, 600, 1000, 1600, 2500): line(f"knock-{F}-{D}-{M}", "preview+knockout", "medium", M, D, 0, F)
+if kind == "second":                    # best number to keep when dropped photos get a second preview, 105 minutes
+    for n in NOISE:
+        for M in (400, 600, 800, 1000, 1300, 1600, 2000): line(f"{n}/second-{M}/105", "second+focus", n, M, 8, 105)
+if kind == "other":                     # three other combinations in the time chart
+    R = [json.loads(l) for l in open("results/raw/second-search.jsonl")]
+    for n in NOISE:
+        M = max((r for r in R if r["id"].startswith(n+"/")), key=lambda r: r["hits"])["M"]
+        line(f"{n}/single/0", "single", n, 5000, 0); line(f"{n}/twice/8", "repeat-knockout", n, 5000, 8); line(f"{n}/second/105", "second+focus", n, M, 8, 105)

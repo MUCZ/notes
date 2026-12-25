@@ -4,8 +4,6 @@ base = up(g(95, 95)["t"])
 for lab, p, q in (("Few errors of both kinds", 95, 95), ("More wrong photos", 90, 95), ("More missing favorites", 95, 90), ("More of both", 90, 90)):
     t = up(g(p, q)["t"]); saved = "" if (p, q) == (95, 95) else rf"\s*{base-t} min"
     ok(re.search(rf"{lab}\s*{p}%\s*{q}%\s*{g(p, q)['L']}\s*{t} min{saved}", text), f"goal row {lab}")
-says(f"A list of 50 that is 95% correct takes about {base} minutes. If 90% is enough, it takes about {round(g(90, 90)['t'])} minutes")
-says(f"A shorter list of 45 that is 95% correct takes only about {round(G['lists']['45']['95']['precision']['t'])} minutes, but it misses about {50-.95*45:.0f} of your 50 favorites")
 ok(g(95, 95)["L"] == 50 and g(90, 90)["L"] == 50, "list length for equal targets")
 ok(g(98, 98) is None and G["maxB"] == 420, "98% for both is not reached in 7 hours")
 says("within 7 hours")
@@ -27,6 +25,11 @@ for lab, k in (("3. Focus without previews", "direct"), ("4. Previews, then focu
     ok(re.search(re.escape(lab)+r"\s*"+r"\s*".join(f"{up(W[k][x]['t'])} min" for x in four), text), f"ways table {k}")
 ok(all(abs(W["two"][k]["t"]-g(*map(int, k.split("-")))["t"]) < .01 for k in four), "ways table and target map differ")
 says(f"can return only about {W['knockP90']['L']} photos, and they contain two thirds"); ok(abs(W["knockP90"]["recall"]-66.7) < 1.5, "two thirds")
+ok(all(2*r["acc"] < 180 for r in S["medium"] if r["kind"] == "preview"), "previews only")
 says(f"it needs about {W['knockR90']['L']} photos, and only {W['knockR90']['precision']:.0f}% of them are correct")
 ok(up(W["knock"]["75-75"]["t"]) == 70 and W["two"]["75-75"]["t"] <= 60, "75% for both")
-ok(all(2*r["acc"] < 180 for r in S["medium"] if r["kind"] == "preview"), "previews only")
+# the rule for the number to keep: time of the first full look (2 of 8) as a share of the time after the previews
+share = []
+for b in (60, 75, 90, 105, 120):
+    r = pt("medium", "two8", b); share.append(r["M"]/8*6.55/(b*60-r["sec"][0]))
+print("first look as a share of the remaining time", [round(x, 2) for x in share]); ok(all(.23 < x < .36 for x in share), "a quarter to a third")

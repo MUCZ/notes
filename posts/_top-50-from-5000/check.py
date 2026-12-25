@@ -37,6 +37,15 @@ ok(round(pt("medium", "knock", 8)["q"]) == 961 and round(pt("medium", "knock", 1
 ok(round(mins(kn[2])) in (94, 95) and round(mins(kn[3])) == 91, "knockout minutes")
 kp = lambda M: next(round(r["acc"]) for r in D["keep"]["medium"] if r["B"] == 90 and r["M"] == M)
 says(f"600 photos give {kp(600)}%, 1,000 give {kp(1000)}%, and 2,000 give only {kp(2000)}%")
+# three other combinations and the first step of the real run
+at = lambda k, p: (acc("medium", k, p), round(mins(pt("medium", k, p))))
+says("(A) finds {}% in {} minutes".format(*at("single", 0))); says("(B) finds {}%, but it takes {} minutes".format(*at("twice", 8)))
+says("(C) finds {}% in {} minutes, and way 4 finds {}% in the same time".format(*at("second", 105), acc("medium", "two8", 105)))
+for n, s in (("low", .125), ("medium", .25), ("high", .5)): ok(abs(pt(n, "single", 0)["acc"]-100*overlap(s)) < 1.5, f"single look theory {n}")
+lost = [round(50*(1-overlap(s, 497, 3943))) for s in (.85, 1.7)]
+says(f"loses about {lost[0]} of the true top 50 with medium noise, and about {lost[1]} with high noise")
+ok(round(497/3943*100) == 13 and round(5000*4999/2*2.3/86400) == 333 and round(5000*4999/2/1e6, 1) == 12.5, "13% kept, pairs, days")
+ok(4*2*3*3*3 == 216 and [r.split("</div>")[0].count("<span") for r in body.split('<div class="opts">')[1:6]] == [4, 2, 3, 3, 3], "number of combinations")
 # real run
 T = {r["noise"]: r for r in D["trial"]["rows"] if r["flags"] == "best"}
 ok(round(100*T["high"]["ge18"]) == 8 and 0 < T["medium"]["ge18"] < .01 and T["low"]["ge18"] == 0, "18 or more")

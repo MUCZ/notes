@@ -10,14 +10,14 @@ def inv(p):
         if Phi(m) < p: lo = m
         else: hi = m
     return (lo+hi)/2
-def overlap(s, keep=K):
-    """Share of the true top K inside the best `keep` items by u + noise(s)."""
-    t = inv(1-K/N); c = inv(1-keep/N)*math.sqrt(1+s*s)
+def overlap(s, keep=K, total=N):
+    """Share of the true top K inside the best `keep` of `total` items by u + noise(s)."""
+    t = inv(1-K/total); c = inv(1-keep/total)*math.sqrt(1+s*s)
     n = 4000; h = (9-t)/n; tot = 0
     for i in range(n+1):
         u = t+i*h; w = 1 if i in (0, n) else 4 if i % 2 else 2
         tot += w*phi(u)*(Phi((u-c)/s) if s > 0 else 1)
-    return tot*h/3/(K/N)
+    return tot*h/3/(K/total)
 def wrong(rank, s, base=50):
     """Chance that the item at `rank` beats the item at `base` in one pair."""
     q = lambda r: inv(1-(r-.5)/N)

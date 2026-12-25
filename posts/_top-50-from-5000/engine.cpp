@@ -7,6 +7,9 @@
 // Usage: engine TRIALS SEED THREADS < jobs > results(json lines)
 // Job line: id method s1 s2 M D budget_minutes focus
 //   method: preview | knockout | preview+knockout | focus   (M = 5000 means no previews)
+//           single: one full look at each photo, yes or no
+//           repeat-knockout: each question is asked until one photo wins twice
+//           second+focus: dropped photos get a second preview, then focus
 //   D: group size (2, 4, 8, 16). focus: rank of the cutoff that late choices aim at,
 //   or, for a knockout, the number of places to fill.
 // Environment: SLOPE, REFIT and GROUPNOISE change the score model and the noise in large groups.
@@ -54,16 +57,34 @@ vector<int> screen(const World& w, int M, double s1, Clock& c, mt19937_64& r) {
     return kept;
 }
 
+// Photos that the first preview drops get a second one. The bar is set so that about M are kept in total.
+vector<int> screenTwice(const World& w, int M, double s1, Clock& c, mt19937_64& r) {
+    auto P = [](double x) { return 0.5 * erfc(-x / sqrt(2.0)); };
+    auto kept = [&](double bar) { double t = 0, h = 0.01; for (double u = -8; u < 8; u += h) { double miss = P((bar - u) / s1); t += h * exp(-u * u / 2) / sqrt(2 * M_PI) * (1 - miss * miss); } return t; };
+    static thread_local double lastM = -1, lastS = -1, bar = 0;
+    if (lastM != M || lastS != s1) { double lo = -5, hi = 12; for (int i = 0; i < 50; ++i) { double m = (lo + hi) / 2; (kept(m) > double(M) / N ? lo : hi) = m; } bar = (lo + hi) / 2; lastM = M; lastS = s1; }
+    normal_distribution<double> e(0, s1); vector<int> in, out;
+    for (int i = 0; i < N; ++i) (w.u[i] + e(r) > bar ? in : out).push_back(i);
+    c.prev += ((N + 15) / 16 + (out.size() + 15) / 16) * PAGE;
+    for (int i : out) if (w.u[i] + e(r) > bar) in.push_back(i);
+    c.prev += in.size() * TAP;
+    return in;
+}
+
 // D-way knockout that reuses earlier winners, run until all places are filled.
-vector<int> knockout(vector<int> pool, int D, int places, const World& w, double s2, Clock& c, mt19937_64& r) {
+vector<int> knockout(vector<int> pool, int D, int places, const World& w, double s2, Clock& c, mt19937_64& r, int wins = 1) {
     shuffle(pool.begin(), pool.end(), r);
     int base = 0, cap = 1; while (cap < (int)pool.size()) { base += cap; cap *= D; }
     vector<int> t(base + cap, NONE); copy(pool.begin(), pool.end(), t.begin() + base);
     normal_distribution<double> e(0, s2 * (D > 4 ? SMALLN : 1));
     auto play = [&](int i) {
-        int n = 0, best = NONE; double bv = -1e9;
-        for (int j = 1; j <= D; ++j) { int v = t[D * i + j]; if (v == NONE) continue; ++n; double x = w.u[v] + e(r); if (x > bv) { bv = x; best = v; } }
-        if (n > 1) c.ask(n, 1);
+        int n = 0, best = NONE, got[17] = {};
+        for (int more = 1; more;) {
+            n = 0; double bv = -1e9; int bj = 0;
+            for (int j = 1; j <= D; ++j) { int v = t[D * i + j]; if (v == NONE) continue; ++n; double x = w.u[v] + e(r); if (x > bv) { bv = x; best = v; bj = j; } }
+            if (n > 1) c.ask(n, 1);
+            more = n > 1 && ++got[bj] < wins;
+        }
         t[i] = best;
     };
     for (int i = base - 1; i >= 0; --i) play(i);
@@ -165,14 +186,15 @@ int main(int argc, char** argv) {
             mt19937_64 rw(seed * 1000003ULL + t), r(seed * 7919ULL + t * 104729ULL + 17);
             World w = make(rw); Clock c; vector<int> pool, list;
             bool none = j.M >= N;
-            if (!none) pool = screen(w, j.M, j.s1, c, r); else { pool.resize(N); iota(pool.begin(), pool.end(), 0); }
+            if (!none) pool = j.method == "second+focus" ? screenTwice(w, j.M, j.s1, c, r) : screen(w, j.M, j.s1, c, r); else { pool.resize(N); iota(pool.begin(), pool.end(), 0); }
             kept += pool.size();
             if (j.method == "preview") list = pool;
-            else if (j.method.find("knockout") != string::npos) list = knockout(pool, j.D, j.F, w, j.s2, c, r);
+            else if (j.method == "single") { list = screen(w, K, j.s2, c, r); c.prev = 0; c.small = N * (PAIR - STEP); c.q = N; }
+            else if (j.method.find("knockout") != string::npos) list = knockout(pool, j.D, j.F, w, j.s2, c, r, j.method[0] == 'r' ? 2 : 1);
             else list = focus(pool, j.D, j.F, j.B * 60, w, j.s2, c, r);
             int h = 0, h5 = 0, hh = 0;
             for (int L = 1; L <= LMAX; ++L) { if (L <= (int)list.size()) { int k = w.rank[list[L - 1]]; h += k <= K; if (L <= K) hh += k <= 100; } if (L == K) h5 = h; hit[L] += h; }
-            if (j.method == "preview") { h5 = 0; for (int id : list) h5 += w.rank[id] <= K; }
+            if (j.method == "preview" || j.method == "single") { h5 = 0; for (int id : list) h5 += w.rank[id] <= K; }
             h50.push_back(h5); in100 += hh; len += list.size();
             pv += c.prev; sm += c.small; bg += c.big; q += c.q;
         }

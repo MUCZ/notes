@@ -9,7 +9,7 @@ def scatter():
     out = {}
     for n in ("low", "medium", "high"):
         out[n] = []
-        for r in load(RAW/f"final-{n}.jsonl"):
+        for r in load(RAW/f"final-{n}.jsonl")+[r for r in load(RAW/"other.jsonl") if r["id"].startswith(n+"/")]:
             _, kind, par = r["id"].split("/")
             out[n].append(dict(kind=kind, par=int(par), M=r["M"], kept=round(r["kept"]), sec=[round(x, 1) for x in r["sec"]], q=round(r["questions"]),
                                acc=round(2*r["hits"], 2), p10=2*r["p10"], p90=2*r["p90"], in100=round(2*r["in100"], 2)))
